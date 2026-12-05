@@ -53,8 +53,7 @@
   <div id="thanks">Спасибо за слова</div>
 
 <script>
-  // Вставь сюда ТОЛЬКО ID формы из Formspree (например "xyzabcde"), не почту.
-  const FORM_ID = "ВСТАВЬ_СЮДА_ID_ФОРМЫ";
+  const FORM_ID = "mpprzzbr";
 
   const KEY = "sent_flag_v1";
   const form = document.getElementById("f");
@@ -64,7 +63,6 @@
   const btn = document.getElementById("btn");
   const hp = document.getElementById("hp");
 
-  /* ---------- Метки «уже отправлено» в нескольких хранилищах ---------- */
   function idbOpen() {
     return new Promise((resolve, reject) => {
       const r = indexedDB.open("s_db", 1);
@@ -98,7 +96,7 @@
   function lsHas() { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; } }
   function lsSet() { try { localStorage.setItem(KEY, "1"); } catch (e) {} }
 
-  /* ---------- Отпечаток браузера (переживает очистку куки и смену IP) ---------- */
+
   async function fingerprint() {
     const parts = [];
     try {
