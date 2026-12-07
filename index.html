@@ -6,19 +6,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>T̬̣͙S҉̪͕̳̹̥̮͔̯U͖͇̜̞̕͢͟ͅE͇̞̣̯̮̦̭̫̱͜V̠I͙͖̱̙͕̺͘L̯̹̟̣̝̻͟M̨̥̖̀͡I̞̯̟̯̼̣̕</title>
 <style>
+  * { box-sizing: border-box; }
   html, body {
-    height: 100%;
+    min-height: 100%;
     margin: 0;
     background: #000;
     color: #FF0021;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
-  body { display: flex; align-items: center; justify-content: center; }
-  form { display: flex; flex-direction: column; gap: 12px; width: min(560px, 90vw); }
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  }
+  .pic {
+    display: block;
+    width: min(300px, 70vw);
+    max-height: 40vh;
+    height: auto;
+    object-fit: contain;
+    margin: 0 auto 16px;
+  }
+  form { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 560px; }
+  @media (max-width: 480px) {
+    .row { flex-direction: column; }
+    button { width: 100%; }
+  }
   .row { display: flex; gap: 12px; }
   .row input[type="text"] { flex: 1; min-width: 0; }
   #nick { width: 100%; box-sizing: border-box; }
-  #thanks { display: none; font-size: 22px; text-align: center; }
+  #thanks { display: none; font-size: 22px; text-align: center; max-width: 560px; }
   input[type="text"] {
     background: #000;
     color: #FF0021;
@@ -43,7 +64,7 @@
 </style>
 </head>
 <body>
-  <img src="Qui quia ut ut.png" alt="Suus vivit" style="display: block; width: 300px; margin-bottom: 16px;">
+  <img class="pic" src="Qui%20quia%20ut%20ut.png" alt="Suus vivit">
 <audio id="bg" src="music.mp3" loop preload="auto"></audio>
 
 <script>
