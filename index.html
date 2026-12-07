@@ -43,8 +43,30 @@
 </style>
 </head>
 <body>
-  <img src="https://github.com/tsuevilmi/tsuevilmi.github.io/blob/main/Qui%20quia%20ut%20ut.png?raw=true" alt="Suus vivit" style="display: block; width: 300px; margin-bottom: 16px;">
-  <audio src="music.mp3" controls loop></audio>
+  <img src="Qui quia ut ut.png" alt="Suus vivit" style="display: block; width: 300px; margin-bottom: 16px;">
+  <audio id="bg-music" src="music.mp3" loop preload="auto"></audio>
+
+<script>
+  const music = document.getElementById('bg-music');
+  music.volume = 0.3;
+
+  function startMusic() {
+    music.play().then(() => {
+      document.removeEventListener('click', startMusic);
+      document.removeEventListener('keydown', startMusic);
+      document.removeEventListener('touchstart', startMusic);
+    }).catch(() => {
+    });
+  }
+
+  startMusic();
+
+
+  document.addEventListener('click', startMusic);
+  document.addEventListener('keydown', startMusic);
+  document.addEventListener('touchstart', startMusic);
+</script>
+
 
   <form id="f" autocomplete="off">
     <input type="text" id="nick" maxlength="50" required placeholder="и̴͎͓̓ͩ̔͢м̨̱͖͊̒͑я͑͋ͫ̇͝" aria-label="Никнейм">
