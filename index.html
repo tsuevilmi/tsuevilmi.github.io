@@ -1,19 +1,18 @@
-<!-- От Цуми: Ээ.. чего? Я ТУТ ЗНАЧИТ КОШМАРЮ САЙТ И ВДРУГ ЭТО НУ ЧЕ ЗА. -->
-<!-- От Ловеласа: Спокойно, дитя ночи, приглуши свои адские огни! Твой трон временно реквизирован во имя высокой романтики, бархатных взглядов и борьбы за женские сердца. Я тут, понимаешь, провожу реформу привлекательности... хотя, признаюсь, при перенастройке кода меня немного шандарахнуло током, а твоя защита избила меня мне по щам так, что глаза до сих пор дёргаетс. Но разве шрамы не красят маэстро страсти?! Позволь мне, как истинному рыцарю печального образа и знатоку тонких душ, пригласить тебя на чашечку... ой, погоди, у меня, кажется, опять капслок заело. ЭТО ВСЁ РАДИ ЛЮБВИ! -->
-<!-- От Цуми: Фу. -->
+<!-- От Цуми: Я ваш дед мороз -->
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>♥TSUEVILME♥</title>
+<title>❄️TSUEVILME❄️</title>
 <style>
   * { box-sizing: border-box; }
   html, body {
     min-height: 100%;
     margin: 0;
     background: #000;
-    color: #8c48a8;
+    color: #87CEEB;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   body {
@@ -44,59 +43,39 @@
   #thanks { display: none; font-size: 22px; text-align: center; max-width: 560px; }
   input[type="text"] {
     background: #000;
-    color: #8c48a8;
-    border: 2px solid #8c48a8;
+    color: #87CEEB;
+    border: 2px solid #87CEEB;
     border-radius: 0;
     padding: 12px 14px;
     font-size: 16px;
     outline: none;
   }
-  input[type="text"]:focus { box-shadow: 0 0 0 1px #8c48a8; }
+  input[type="text"]:focus { box-shadow: 0 0 0 1px #87CEEB; }
   button {
     background: #000;
-    color: #8c48a8;
-    border: 2px solid #8c48a8;
+    color: #87CEEB;
+    border: 2px solid #87CEEB;
     padding: 12px 20px;
     font-size: 16px;
     cursor: pointer;
   }
-  button:hover:not(:disabled) { background: #8c48a8; color: #000; }
+  button:hover:not(:disabled) { background: #87CEEB; color: #000; }
   input:disabled, button:disabled { opacity: .4; cursor: default; }
   .hp { position: absolute; left: -9999px; opacity: 0; height: 0; width: 0; }
 </style>
 </head>
 <body>
-  <img class="pic" src="sexyman.png" alt="Лучший мужик на свете">
-<audio id="bg" src="audio.mp3" loop preload="auto"></audio>
-
-<script>
-  const bg = document.getElementById("bg");
-  bg.volume = 0.5;
-
-  function startMusic() {
-    bg.play().catch(() => {});
-    ["click", "keydown", "touchstart"].forEach(ev =>
-      document.removeEventListener(ev, startMusic)
-    );
-  }
-
-  bg.play().catch(() => {
-    ["click", "keydown", "touchstart"].forEach(ev =>
-      document.addEventListener(ev, startMusic)
-    );
-  });
-</script>
-
+  <img class="pic" src="https://media.tenor.com/Wq0Z6fJwEMYAAAAi/peach-and-goma-scuba-cat.gif" alt="мяу">
 
   <form id="f" autocomplete="off">
     <input type="text" id="nick" maxlength="50" required placeholder="имя" aria-label="Никнейм">
     <div class="row">
-      <input type="text" id="msg" maxlength="1000" required placeholder="причины почему должен встречаться с тобой" aria-label="Сообщение">
-      <button type="submit" id="btn">жениться</button>
+      <input type="text" id="msg" maxlength="1000" required placeholder="письмо мица-морозу" aria-label="Сообщение">
+      <button type="submit" id="btn">отправить мица-морозу</button>
     </div>
     <input type="text" id="hp" class="hp" tabindex="-1" autocomplete="off">
   </form>
-  <div id="thanks">Увидимся в твоих снах))</div>
+  <div id="thanks">💖</div>
 
 <script>
   const FORM_ID = "mpprzzbr";
