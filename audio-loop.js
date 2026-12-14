@@ -1,6 +1,6 @@
 // Hintergrundmusik: startet bei 0 s, springt am Ende zurück auf 3 s (Schleife ab 3 s)
 (function () {
-  const DATEI = "audio.mp3"; // <- Pfad zu deiner Audiodatei anpassen
+  const DATEI = "flapps.mp3"; // <- Pfad zu deiner Audiodatei anpassen
   const SCHLEIFE_AB = 3;     // Sekunde, ab der die Schleife läuft
 
   const audio = new Audio(DATEI);
