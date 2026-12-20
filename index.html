@@ -7,9 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>👋TSUEVILME👋</title>
     <style>
-        * {
-            margin: 0;
             padding: 0;
+    <title>До встречи</title>
             box-sizing: border-box;
         }
 
@@ -32,6 +31,12 @@
             font-size: clamp(1.2rem, 5vw, 3rem);
             font-weight: 300;
             letter-spacing: 0.05em;
+            user-select: text;
+        }
+
+        h1::selection {
+            color: #fff;
+            background: #333;
         }
     </style>
 </head>
