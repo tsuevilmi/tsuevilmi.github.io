@@ -1,33 +1,472 @@
-<!-- От Цуми: Она улетела! Но обещала вернуться! -->
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>👋TSUEVILME👋</title>
-<style>
-        body {
-            background-color: #000000;
-            color: #000000;
-            margin: 0;
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-family: Arial, sans-serif;
-            font-size: 2rem;
-            cursor: default; 
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>Tsumi Blog</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    html, body { min-height: 100%; margin: 0; }
+    body {
+      min-height: 100vh;
+      background: #000;
+      color: #fff;
+      padding: 48px 22px;
+    }
+    main {
+      position: relative;
+      z-index: 1;
+      width: min(850px, 100%);
+      margin: 0 auto;
+      text-align: center;
+    }
+    h1 {
+      margin: 0 0 18px;
+      font-size: clamp(2.5rem, 8vw, 5rem);
+      font-weight: 700;
+    }
+    #notes-list {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .note-link {
+      color: #fff;
+      font-size: clamp(1.05rem, 2.8vw, 1.35rem);
+      text-decoration: underline;
+      text-underline-offset: 5px;
+      text-decoration-thickness: 1px;
+      overflow-wrap: anywhere;
+    }
+    .note-link:hover, .note-link:focus-visible { color: #cfcfcf; }
+    .new-label {
+      color: #ff3030;
+      font-size: .78em;
+      font-weight: 700;
+      margin-left: 9px;
+      white-space: nowrap;
+    }
+    .status {
+      color: #aaa;
+      font-size: 1rem;
+      line-height: 1.5;
+    }
+    #article-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: none;
+      overflow-y: auto;
+      padding: 64px 20px 40px;
+      background: rgba(0, 0, 0, .97);
+      text-align: left;
+    }
+    #article-overlay.open { display: block; }
+    #close-article {
+      position: fixed;
+      top: 16px;
+      right: 20px;
+      z-index: 6;
+      width: 44px;
+      height: 44px;
+      border: 1px solid #777;
+      border-radius: 50%;
+      background: #111;
+      color: #fff;
+      font-size: 30px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    #close-article:hover { background: #292929; }
+    #article-content {
+      width: min(850px, 100%);
+      margin: 0 auto;
+      color: #fff;
+      font-size: 1.05rem;
+      line-height: 1.75;
+      overflow-wrap: anywhere;
+    }
+    #article-content h1, #article-content h2, #article-content h3,
+    #article-content h4, #article-content h5, #article-content h6 {
+      text-align: left;
+      line-height: 1.25;
+      margin: 1.5em 0 .65em;
+    }
+    #article-content h1 { font-size: 2.2rem; }
+    #article-content h2 { font-size: 1.8rem; }
+    #article-content h3 { font-size: 1.45rem; }
+    #article-content p { margin: 1em 0; }
+    #article-content a { color: #9dcaff; }
+    #article-content img { max-width: 100%; height: auto; }
+    #article-content blockquote {
+      margin: 1.2em 0;
+      padding: .2em 1em;
+      border-left: 3px solid #777;
+      color: #ccc;
+    }
+    #article-content pre {
+      overflow-x: auto;
+      padding: 16px;
+      background: #171717;
+      border: 1px solid #333;
+      border-radius: 8px;
+    }
+    #article-content code { font-family: Consolas, monospace; }
+    #article-content :not(pre) > code {
+      padding: .12em .35em;
+      background: #1b1b1b;
+      border-radius: 4px;
+    }
+    #article-content table {
+      width: 100%;
+      border-collapse: collapse;
+      display: block;
+      overflow-x: auto;
+    }
+    #article-content th, #article-content td {
+      border: 1px solid #555;
+      padding: 8px 12px;
+    }
+    #article-content th { background: #1b1b1b; }
+    #article-content hr { border: 0; border-top: 1px solid #555; margin: 2em 0; }
+    #article-content ul, #article-content ol { padding-left: 1.7em; }
+    body.modal-open { overflow: hidden; }
+    ::selection { background: #fff; color: #000; }
 
-       
-        ::selection {
-            background-color: #ffffff; /* Белый фон выделения */
-            color: #000000;            /* Черный текст */
-        }
-    </style>
+    /* Obsidian-like Markdown features */
+    #article-content mark { background: #665500; color: #fff3a6; padding: 0 .18em; border-radius: 3px; }
+    #article-content .callout {
+      margin: 1.2em 0; padding: 12px 16px; border: 1px solid #444;
+      border-left: 4px solid #8ab4f8; border-radius: 8px; background: #111820;
+    }
+    #article-content .callout-title { font-weight: 700; margin-bottom: 6px; color: #a9ccff; }
+    #article-content .callout[data-callout="warning"] { border-left-color: #e5a000; background: #1b170d; }
+    #article-content .callout[data-callout="danger"], #article-content .callout[data-callout="error"] { border-left-color: #f66; background: #1b1010; }
+    #article-content .callout[data-callout="success"], #article-content .callout[data-callout="check"] { border-left-color: #55c98b; background: #101b15; }
+    #article-content .callout[data-callout="info"], #article-content .callout[data-callout="note"] { border-left-color: #8ab4f8; }
+    #article-content .task-list-item { list-style: none; margin-left: -1.35em; }
+    #article-content input[type="checkbox"] { accent-color: #aaa; margin-right: .55em; }
+    #article-content .internal-link { color: #b7d5ff; text-decoration: underline; text-decoration-style: dotted; cursor: pointer; }
+    #article-content .tag { color: #d3a8ff; background: #21172b; border-radius: 4px; padding: 0 .25em; }
+    #article-content .footnotes { border-top: 1px solid #444; margin-top: 2em; font-size: .9em; color: #bbb; }
+    #article-content .mermaid { overflow-x: auto; background: #111; padding: 12px; border-radius: 8px; }
+    #article-content .math-block { overflow-x: auto; margin: 1em 0; }
+    #article-content .embed-error { color: #ff9999; font-size: .9em; }
+    #article-content .embed-image { display: block; margin: 1em auto; }
+
+    @media (max-width: 600px) {
+      body { padding-top: 34px; }
+      #article-overlay { padding: 72px 18px 30px; }
+    }
+  </style>
 </head>
 <body>
-    <div>Цуми: Увидимся в следующем году на этом самом месте. Я подам тебе сигнал.</div>
+  <main>
+    <h1>Tsumi Blog</h1>
+    <nav id="notes-list" aria-label="Статьи">
+      <p class="status">Загрузка статей…</p>
+    </nav>
+  </main>
+
+  <section id="article-overlay" role="dialog" aria-modal="true" aria-label="Статья">
+    <button id="close-article" type="button" aria-label="Закрыть статью">×</button>
+    <article id="article-content"></article>
+  </section>
+
+  <!-- Markdown renderer and HTML sanitizer -->
+  <script>
+    (() => {
+      const list = document.getElementById("notes-list");
+      const overlay = document.getElementById("article-overlay");
+      const article = document.getElementById("article-content");
+      const closeButton = document.getElementById("close-article");
+      const READ_KEY = "tsumi-blog-read-articles";
+
+      function readArticles() {
+        try {
+          return new Set(JSON.parse(localStorage.getItem(READ_KEY) || "[]"));
+        } catch {
+          return new Set();
+        }
+      }
+
+      function saveAsRead(id) {
+        const read = readArticles();
+        read.add(id);
+        try { localStorage.setItem(READ_KEY, JSON.stringify([...read])); } catch {}
+      }
+
+      function showArticle() {
+        overlay.classList.add("open");
+        document.body.classList.add("modal-open");
+        closeButton.focus();
+      }
+
+      function closeArticle() {
+        overlay.classList.remove("open");
+        document.body.classList.remove("modal-open");
+        article.replaceChildren();
+      }
+
+      closeButton.addEventListener("click", closeArticle);
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && overlay.classList.contains("open")) closeArticle();
+      });
+
+      let allNotes = [];
+
+      // Heavy Markdown add-ons are loaded only when an article needs them.
+      const loadedScripts = new Map();
+      function loadScript(src, globalName) {
+        if (window[globalName]) return Promise.resolve();
+        if (loadedScripts.has(src)) return loadedScripts.get(src);
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = src;
+          script.async = true;
+          script.onload = resolve;
+          script.onerror = () => reject(new Error("Не удалось загрузить " + src));
+          document.head.appendChild(script);
+        });
+        loadedScripts.set(src, promise);
+        return promise;
+      }
+
+      function loadStyle(href) {
+        if ([...document.styleSheets].some(sheet => sheet.href === href)) return;
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = href;
+        document.head.appendChild(link);
+      }
+
+      async function ensureMarkdownLibraries() {
+        await Promise.all([
+          loadScript("https://cdn.jsdelivr.net/npm/marked/marked.min.js", "marked"),
+          loadScript("https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js", "DOMPurify")
+        ]);
+      }
+
+      function escapeHtml(value) {
+        return value.replace(/[&<>"']/g, char => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[char]));
+      }
+
+      function noteFolder(path) {
+        return path.slice(0, path.lastIndexOf("/") + 1);
+      }
+
+      function preprocessObsidian(markdown, note) {
+        const folder = noteFolder(note.path);
+        const blocks = [];
+
+        // Preserve fenced code blocks while transforming Obsidian syntax outside them.
+        markdown = markdown.replace(/(^```[\s\S]*?^```[ \t]*$)/gm, block => {
+          const token = `OBSIDIANBLOCK${blocks.length}TOKEN`;
+          blocks.push(block);
+          return token;
+        });
+
+        // Obsidian embeds: ![[image.png]] and ![[image.png|alt text]]
+        markdown = markdown.replace(/!\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, file, alt) => {
+          const src = folder + encodeURI(file.trim());
+          return `<img class="embed-image" src="${src}" alt="${escapeHtml((alt || file).trim())}">`;
+        });
+
+        // Wiki links to another article by title or file name.
+        markdown = markdown.replace(/\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|([^\]]+))?\]\]/g, (_, target, label) => {
+          const wanted = target.trim().toLowerCase().replace(/\.md$/, "");
+          const found = allNotes.find(item =>
+            item.title.toLowerCase() === wanted ||
+            item.path.split("/").pop().replace(/\.md$/i, "").toLowerCase() === wanted
+          );
+          if (!found) return `<span class="internal-link">${escapeHtml((label || target).trim())}</span>`;
+          return `<a class="internal-link" href="#" data-open-note="${escapeHtml(found.id || found.path)}">${escapeHtml((label || target).trim())}</a>`;
+        });
+
+        // Highlight syntax.
+        markdown = markdown.replace(/==([^=\n]+)==/g, "<mark>$1</mark>");
+
+        // Obsidian callouts: > [!NOTE] Optional title
+        markdown = markdown.replace(
+          /^> \[!(NOTE|INFO|TIP|IMPORTANT|WARNING|CAUTION|DANGER|ERROR|SUCCESS|CHECK|QUESTION|QUOTE|EXAMPLE|ABSTRACT|SUMMARY|TODO)\]([+-])?[ \t]*(.*)$/gim,
+          (_, type, fold, title) => `> <div class="callout" data-callout="${type.toLowerCase()}"><div class="callout-title">${type[0] + type.slice(1).toLowerCase()}${title ? ": " + title : ""}</div>`
+        );
+
+        markdown = markdown.replace(/(^OBSIDIANBLOCK\d+TOKEN$)/gm, token => {
+          const index = Number(token.match(/\d+/)[0]);
+          return blocks[index];
+        });
+
+        // Tags are styled as labels (basic inline #tag syntax).
+        markdown = markdown.replace(/(^|[\s(])#([A-Za-zА-Яа-яЁё0-9_/-]+)/g, '$1<span class="tag">#$2</span>');
+        return markdown;
+      }
+
+      function renderMarkdown(markdown, note) {
+        const source = preprocessObsidian(markdown, note);
+        const rendered = marked.parse(source, {
+          gfm: true,
+          breaks: false,
+          headerIds: true,
+          mangle: false
+        });
+        return DOMPurify.sanitize(rendered, {
+          ADD_TAGS: ["iframe"],
+          ADD_ATTR: ["target", "allow", "allowfullscreen", "data-open-note", "data-callout"]
+        });
+      }
+
+      async function enhanceRenderedArticle(note, markdown) {
+        const hasMath = /(^|[^$])\$\$?[\s\S]+?\$\$?/.test(markdown);
+        const hasMermaid = /```mermaid\b/i.test(markdown);
+
+        if (hasMath) {
+          loadStyle("https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css");
+          await loadScript("https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js", "katex");
+          // Render math in text nodes only, avoiding HTML string replacement.
+          const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT);
+          const textNodes = [];
+          while (walker.nextNode()) {
+            if (/\$\$?[^$]+\$\$?/.test(walker.currentNode.nodeValue)) textNodes.push(walker.currentNode);
+          }
+          for (const textNode of textNodes) {
+            const value = textNode.nodeValue;
+            const pattern = /\$\$([\s\S]+?)\$\$|\$([^$\n]+)\$/g;
+            let match, last = 0;
+            const fragment = document.createDocumentFragment();
+            while ((match = pattern.exec(value))) {
+              fragment.appendChild(document.createTextNode(value.slice(last, match.index)));
+              const holder = document.createElement(match[1] ? "div" : "span");
+              holder.className = match[1] ? "math-block" : "math-inline";
+              try {
+                katex.render(match[1] || match[2], holder, {
+                  displayMode: Boolean(match[1]), throwOnError: false
+                });
+              } catch {
+                holder.textContent = match[1] || match[2];
+              }
+              fragment.appendChild(holder);
+              last = pattern.lastIndex;
+            }
+            fragment.appendChild(document.createTextNode(value.slice(last)));
+            textNode.parentNode.replaceChild(fragment, textNode);
+          }
+        }
+
+        if (hasMermaid) {
+          await loadScript("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js", "mermaid");
+          mermaid.initialize({ startOnLoad: false, theme: "dark", securityLevel: "strict" });
+          article.querySelectorAll("pre code.language-mermaid").forEach(code => {
+            const node = document.createElement("div");
+            node.className = "mermaid";
+            node.textContent = code.textContent;
+            code.parentElement.replaceWith(node);
+          });
+          await mermaid.run({ nodes: article.querySelectorAll(".mermaid") }).catch(console.warn);
+        }
+
+        article.querySelectorAll("[data-open-note]").forEach(link => {
+          link.addEventListener("click", event => {
+            event.preventDefault();
+            const id = link.getAttribute("data-open-note");
+            const target = allNotes.find(item => (item.id || item.path) === id);
+            if (target) openArticle({ ...target, id: target.id || target.path });
+          });
+        });
+
+        article.querySelectorAll("a[href^='http']").forEach(link => {
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+        });
+      }
+
+      async function openArticle(note) {
+        article.innerHTML = "<p class='status'>Загрузка статьи…</p>";
+        showArticle();
+        try {
+          const response = await fetch(note.path);
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          const markdown = await response.text();
+          await ensureMarkdownLibraries();
+          article.innerHTML = renderMarkdown(markdown, note);
+          await enhanceRenderedArticle(note, markdown);
+          saveAsRead(note.id);
+          const link = list.querySelector(`[data-note-id="${CSS.escape(note.id)}"] .new-label`);
+          if (link) link.remove();
+        } catch (error) {
+          article.innerHTML = "<p>Не удалось загрузить статью. Проверьте путь к Markdown-файлу и наличие файла в репозитории.</p>";
+          console.error(error);
+        }
+      }
+
+      function renderNotes(notes) {
+        allNotes = notes.map(note => ({ ...note, id: note.id || note.path }));
+        list.replaceChildren();
+        if (!Array.isArray(notes) || notes.length === 0) {
+          const message = document.createElement("p");
+          message.className = "status";
+          message.textContent = "Пока нет статей. Добавьте их в папку notes и внесите пути в notes/index.json.";
+          list.appendChild(message);
+          return;
+        }
+
+        const read = readArticles();
+        notes.forEach(note => {
+          if (!note || typeof note.title !== "string" || typeof note.path !== "string") return;
+          const id = note.id || note.path;
+          const row = document.createElement("div");
+          row.dataset.noteId = id;
+
+          const link = document.createElement("a");
+          link.className = "note-link";
+          link.href = "#";
+          link.textContent = note.title;
+          link.addEventListener("click", event => {
+            event.preventDefault();
+            openArticle({ ...note, id });
+          });
+          row.appendChild(link);
+
+          if (!read.has(id)) {
+            const badge = document.createElement("span");
+            badge.className = "new-label";
+            badge.textContent = "(NEW)";
+            row.appendChild(badge);
+          }
+          list.appendChild(row);
+        });
+      }
+
+      if ("serviceWorker" in navigator && location.protocol === "https:") {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(error => {
+            console.warn("Service Worker не зарегистрирован:", error);
+          });
+        }, { once: true });
+      }
+
+      fetch("notes/index.json")
+        .then(response => {
+          if (!response.ok) throw new Error("Не найден notes/index.json");
+          return response.json();
+        })
+        .then(renderNotes)
+        .catch(error => {
+          list.innerHTML = "";
+          const message = document.createElement("p");
+          message.className = "status";
+          message.textContent = "Не удалось загрузить список статей. Проверьте notes/index.json.";
+          list.appendChild(message);
+          console.error(error);
+        });
+    })();
+  </script>
+
+  <!-- Эффект падающего снега -->
+  <script src="./snowflakes.js" defer></script>
 </body>
 </html>
