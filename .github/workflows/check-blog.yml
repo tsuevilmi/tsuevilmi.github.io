@@ -26,11 +26,13 @@ jobs:
           python-version: "3.x"
 
       - name: Automatically add new articles
+        id: update
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         run: |
           python - <<'PY'
           import json
           import re
+          import os
           from pathlib import Path
           from urllib.parse import quote, unquote
 
@@ -39,12 +41,15 @@ jobs:
           notes_dir.mkdir(exist_ok=True)
 
           if manifest.is_file():
-              notes = json.loads(manifest.read_text(encoding="utf-8"))
+              try:
+                  notes = json.loads(manifest.read_text(encoding="utf-8"))
+              except json.JSONDecodeError as exc:
+                  raise SystemExit(f"Invalid index.json: {exc}")
           else:
               notes = []
 
           if not isinstance(notes, list):
-              raise SystemExit("notes/index.json must contain a JSON array")
+              raise SystemExit("index.json must contain a JSON array")
 
           existing_paths = {
               unquote(item.get("path", "")).replace("\\", "/")
@@ -100,6 +105,9 @@ jobs:
                   json.dumps(notes, ensure_ascii=False, indent=2) + "\n",
                   encoding="utf-8"
               )
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"changed={'true' if added else 'false'}\n")
 
           print(f"Added {added} new article(s).")
           PY
@@ -237,11 +245,22 @@ jobs:
           PY
 
       - name: Commit updated index
-        if: github.event_name == 'push' && steps.validate.outputs.changed == 'true'
+        if: >-
+          github.event_name != 'pull_request' &&
+          (
+            steps.update.outputs.changed == 'true' ||
+            steps.validate.outputs.changed == 'true'
+          )
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           git add notes/index.json
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+
           git commit -m "chore: update notes index"
           git push
