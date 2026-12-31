@@ -1,3 +1,4 @@
+
 name: Check Tsumi Blog
 
 on:
@@ -12,14 +13,96 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.x"
+
+      - name: Automatically add new articles
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        run: |
+          python - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+          from urllib.parse import quote, unquote
+
+          notes_dir = Path("notes")
+          manifest = notes_dir / "index.json"
+          notes_dir.mkdir(exist_ok=True)
+
+          if manifest.is_file():
+              notes = json.loads(manifest.read_text(encoding="utf-8"))
+          else:
+              notes = []
+
+          if not isinstance(notes, list):
+              raise SystemExit("notes/index.json must contain a JSON array")
+
+          existing_paths = {
+              unquote(item.get("path", "")).replace("\\", "/")
+              for item in notes
+              if isinstance(item, dict)
+          }
+
+          existing_ids = {
+              item.get("id")
+              for item in notes
+              if isinstance(item, dict)
+          }
+
+          def make_id(path):
+              value = path.as_posix().lower()
+              value = re.sub(r"[^a-z0-9]+", "-", value)
+              return value.strip("-") or "article"
+
+          added = 0
+
+          for md_file in sorted(notes_dir.rglob("*.md")):
+              relative_path = md_file.as_posix()
+
+              if relative_path in existing_paths:
+                  continue
+
+              title = (
+                  md_file.parent.name
+                  if md_file.parent != notes_dir
+                  else md_file.stem
+              )
+
+              article_id = make_id(md_file.relative_to(notes_dir))
+              base_id = article_id
+              suffix = 2
+
+              while article_id in existing_ids:
+                  article_id = f"{base_id}-{suffix}"
+                  suffix += 1
+
+              notes.append({
+                  "id": article_id,
+                  "title": title,
+                  "path": quote(relative_path, safe="/")
+              })
+
+              existing_paths.add(relative_path)
+              existing_ids.add(article_id)
+              added += 1
+
+          if added:
+              manifest.write_text(
+                  json.dumps(notes, ensure_ascii=False, indent=2) + "\n",
+                  encoding="utf-8"
+              )
+
+          print(f"Added {added} new article(s).")
+          PY
 
       - name: Validate and safely format notes/index.json
         id: validate
@@ -36,15 +119,28 @@ jobs:
           manifest = root / "notes" / "index.json"
 
           errors = []
+
           if not index.is_file():
               errors.append("Missing index.html")
           else:
               html = index.read_text(encoding="utf-8")
-              for required in ('id="notes-list"', 'id="article-overlay"', 'id="article-content"'):
+
+              for required in (
+                  'id="notes-list"',
+                  'id="article-overlay"',
+                  'id="article-content"'
+              ):
                   if required not in html:
-                      errors.append(f"index.html is missing required element: {required}")
+                      errors.append(
+                          f"index.html is missing required element: {required}"
+                      )
+
               if "marked" not in html.lower():
-                  errors.append("Markdown renderer (marked) does not appear to be included")
+                  errors.append(
+                      "Markdown renderer (marked) does not appear to be included"
+                  )
+
+          changed = False
 
           if not manifest.is_file():
               errors.append("Missing notes/index.json")
@@ -52,68 +148,100 @@ jobs:
               try:
                   raw = manifest.read_text(encoding="utf-8")
                   notes = json.loads(raw)
+
                   if not isinstance(notes, list):
-                      errors.append("notes/index.json must contain a JSON array")
+                      errors.append(
+                          "notes/index.json must contain a JSON array"
+                      )
                       notes = []
 
                   seen = set()
+
                   for number, note in enumerate(notes, start=1):
                       if not isinstance(note, dict):
-                          errors.append(f"Entry #{number} must be an object")
+                          errors.append(
+                              f"Entry #{number} must be an object"
+                          )
                           continue
+
                       title = note.get("title")
                       path = note.get("path")
-                      note_id = note.get("id") or path
+                      note_id = note.get("id")
 
                       if not isinstance(title, str) or not title.strip():
-                          errors.append(f"Entry #{number}: title must be a non-empty string")
+                          errors.append(
+                              f"Entry #{number}: title must be a non-empty string"
+                          )
+
                       if not isinstance(path, str) or not path.strip():
-                          errors.append(f"Entry #{number}: path must be a non-empty string")
+                          errors.append(
+                              f"Entry #{number}: path must be a non-empty string"
+                          )
                           continue
+
                       if not isinstance(note_id, str) or not note_id.strip():
-                          errors.append(f"Entry #{number}: id/path must be a non-empty string")
+                          errors.append(
+                              f"Entry #{number}: id must be a non-empty string"
+                          )
                       elif note_id in seen:
-                          errors.append(f"Duplicate article id: {note_id}")
+                          errors.append(
+                              f"Duplicate article id: {note_id}"
+                          )
                       else:
                           seen.add(note_id)
 
                       decoded = urllib.parse.unquote(path)
                       candidate = (root / decoded).resolve()
-                      if root.resolve() not in candidate.parents:
-                          errors.append(f"Entry #{number}: path escapes repository: {path}")
-                      elif not candidate.is_file():
-                          errors.append(f"Entry #{number}: Markdown file not found: {path}")
-                      elif candidate.suffix.lower() != ".md":
-                          errors.append(f"Entry #{number}: article path should end in .md: {path}")
 
-                  # Safe fix: normalize JSON indentation only after successful parsing.
-                  normalized = json.dumps(notes, ensure_ascii=False, indent=2) + "\n"
+                      if root.resolve() not in candidate.parents:
+                          errors.append(
+                              f"Entry #{number}: path escapes repository: {path}"
+                          )
+                      elif not candidate.is_file():
+                          errors.append(
+                              f"Entry #{number}: Markdown file not found: {path}"
+                          )
+                      elif candidate.suffix.lower() != ".md":
+                          errors.append(
+                              f"Entry #{number}: article path should end in .md: {path}"
+                          )
+
+                  normalized = (
+                      json.dumps(notes, ensure_ascii=False, indent=2) + "\n"
+                  )
+
                   if normalized != raw:
                       manifest.write_text(normalized, encoding="utf-8")
+                      changed = True
                       print("Formatted notes/index.json")
-                      with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-                          out.write("changed=true\n")
-                  else:
-                      with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-                          out.write("changed=false\n")
+
               except json.JSONDecodeError as exc:
-                  errors.append(f"Invalid JSON in notes/index.json: {exc}")
+                  errors.append(
+                      f"Invalid JSON in notes/index.json: {exc}"
+                  )
               except UnicodeDecodeError:
-                  errors.append("notes/index.json must be UTF-8 encoded")
+                  errors.append(
+                      "notes/index.json must be UTF-8 encoded"
+                  )
 
           if errors:
               print("Validation failed:")
               for error in errors:
                   print(f" - {error}")
               sys.exit(1)
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"changed={'true' if changed else 'false'}\n")
+
           print("Tsumi Blog checks passed.")
           PY
 
-      - name: Commit safe JSON formatting fixes
+      - name: Commit updated index
         if: github.event_name == 'push' && steps.validate.outputs.changed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git add notes/index.json
-          git commit -m "chore: format notes index"
+          git commit -m "chore: update notes index"
           git push
