@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "tsumi-blog-v3";
+const CACHE_NAME = "tsumi-blog-v4";
 
 self.addEventListener("install", event => {
   self.skipWaiting();
@@ -29,17 +29,16 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin) return;
   if (url.search) return;
 
-  const isNotesIndex = url.pathname.endsWith("/notes/index.json");
+  const isNotesResource = url.pathname.includes("/notes/");
 
-  // Список статей всегда сначала загружаем с сервера.
-  if (isNotesIndex) {
+  // Markdown-файлы и индекс статей всегда проверяем на сервере,
+  // чтобы опубликованные изменения не оставались застрявшими в кэше.
+  if (isNotesResource) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
 
       try {
-        const response = await fetch(request, {
-          cache: "no-store"
-        });
+        const response = await fetch(request, { cache: "no-store" });
 
         if (response.ok && response.type === "basic") {
           await cache.put(request, response.clone());
@@ -48,9 +47,7 @@ self.addEventListener("fetch", event => {
         return response;
       } catch (error) {
         const cached = await cache.match(request);
-
         if (cached) return cached;
-
         throw error;
       }
     })());
