@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#000000">
+  <link rel="icon" href="./favicon.ico" sizes="any">
   <title>Tsumi Blog</title>
   <style>
     * { box-sizing: border-box; font-family: Arial, sans-serif; }
@@ -42,6 +43,21 @@
       overflow-wrap: anywhere;
     }
     .note-link:hover, .note-link:focus-visible { color: #cfcfcf; }
+    .rss-button {
+      display: inline-block;
+      margin: 0 0 24px;
+      padding: 8px 18px;
+      border: 1px solid #777;
+      border-radius: 999px;
+      color: #fff;
+      font-size: .95rem;
+      text-decoration: none;
+      transition: background .15s ease, border-color .15s ease;
+    }
+    .rss-button:hover, .rss-button:focus-visible {
+      background: #1b1b1b;
+      border-color: #fff;
+    }
     .new-label {
       color: #ff3030;
       font-size: .78em;
@@ -236,6 +252,7 @@
 <body>
   <main>
     <h1>Tsumi Blog</h1>
+    <a class="rss-button" href="./feed.xml" target="_blank" rel="noopener noreferrer" aria-label="Открыть RSS-ленту Tsumi Blog">RSS</a>
     <nav id="notes-list" aria-label="Статьи">
       <p class="status">Загрузка статей…</p>
     </nav>
@@ -670,6 +687,20 @@
 
           list.appendChild(row);
         });
+
+        // RSS links use #article=<id> to open the corresponding article.
+        const match = location.hash.match(/^#article=(.+)$/);
+        if (match) {
+          let requestedId;
+          try {
+            requestedId = decodeURIComponent(match[1]);
+          } catch {
+            requestedId = match[1];
+          }
+
+          const target = allNotes.find(note => note.id === requestedId);
+          if (target) openArticle(target);
+        }
       }
 
       if ("serviceWorker" in navigator && location.protocol === "https:") {
