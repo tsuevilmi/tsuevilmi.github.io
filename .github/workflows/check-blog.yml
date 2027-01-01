@@ -217,21 +217,27 @@ jobs:
               if changed.tzinfo is None:
                   changed = changed.replace(tzinfo=timezone.utc)
 
-              # Use the real timestamp of the last commit that changed the
-              # article. Do not synthesize midnight timestamps from the folder
-              # date: that made every post appear at 03:00 in UTC+03 feeds.
-              # When several posts share the exact same commit timestamp,
-              # add the numeric folder suffix as a tiny deterministic tie-breaker.
+              # Use the date encoded in the article folder for RSS ordering.
+              # Build midnight in the commit timestamp's own timezone, rather
+              # than UTC, so readers in that timezone see 00:00 (not 03:00).
+              # The numeric folder suffix provides deterministic ordering
+              # within the same day: -3 is newer than -2, -1, and no suffix.
               folder_name = Path(file_path).parent.name
               date_match = re.match(
                   r"^(\d{2})-(\d{2})-(\d{4})(?:-(\d+))?(?:\s|$)",
                   folder_name
               )
-              sequence = 0
               if date_match:
-                  sequence = int(date_match.group(4) or 0)
-
-              published = changed + timedelta(seconds=sequence)
+                  day, month, year, suffix = date_match.groups()
+                  try:
+                      published = datetime(
+                          int(year), int(month), int(day), tzinfo=changed.tzinfo
+                      ) + timedelta(seconds=int(suffix or 0))
+                  except ValueError:
+                      published = changed
+              else:
+                  # Folders without a recognised date keep their real commit time.
+                  published = changed
 
               article_dates.append(published)
 
