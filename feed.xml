@@ -1,52 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"
      xmlns:content="http://purl.org/rss/1.0/modules/content/"
-     xmlns:atom="http://www.w3.org/2005/Atom">
+     xmlns:atom="http://www.w3.org/2005/Atom"
+     xmlns:at="http://purl.org/atompub/tombstones/1.0">
   <channel>
     <title>Tsumi Blog</title>
     <link>https://tsuevilmi.github.io/</link>
     <description>Новые статьи и редактура Tsumi Blog</description>
     <language>ru</language>
-    <lastBuildDate>Fri, 01 Jan 2027 00:00:03 +0000</lastBuildDate>
+    <lastBuildDate>Fri, 01 Jan 2027 17:44:25 +0300</lastBuildDate>
     <atom:link href="https://tsuevilmi.github.io/feed.xml" rel="self" type="application/rss+xml" />
 
-  <item>
-    <title>01-01-2027-3 yest</title>
-    <link>https://tsuevilmi.github.io/#article=01-01-2027-3-yest-1-md</link>
-    <guid isPermaLink="false">https://tsuevilmi.github.io/feed/items/01-01-2027-3-yest-1-md</guid>
-    <pubDate>Fri, 01 Jan 2027 00:00:03 +0000</pubDate>
-    <description><![CDATA[<h1>Тестт🐑🐑🐑</h1>
-<p>Люблю овечек</p>
-<div style="position: relative; width: 100%; aspect-ratio: 16 / 9;">
-  <iframe
-    src="https://rutube.ru/play/embed/eb35c95a943cf5c077a0d3c13b5b748b/"
-    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;"
-    allow="clipboard-write; autoplay"
-    allowfullscreen
-  ></iframe>
-</div>
-
-<p><em>беее</em></p>
-]]></description>
-    <content:encoded><![CDATA[<h1>Тестт🐑🐑🐑</h1>
-<p>Люблю овечек</p>
-<div style="position: relative; width: 100%; aspect-ratio: 16 / 9;">
-  <iframe
-    src="https://rutube.ru/play/embed/eb35c95a943cf5c077a0d3c13b5b748b/"
-    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;"
-    allow="clipboard-write; autoplay"
-    allowfullscreen
-  ></iframe>
-</div>
-
-<p><em>беее</em></p>
-]]></content:encoded>
-  </item>
   <item>
     <title>01-01-2027-2 Как не пропускать новые посты</title>
     <link>https://tsuevilmi.github.io/#article=01-01-2027-2-1-md</link>
     <guid isPermaLink="false">https://tsuevilmi.github.io/feed/items/01-01-2027-2-1-md</guid>
-    <pubDate>Fri, 01 Jan 2027 00:00:02 +0000</pubDate>
+    <pubDate>Fri, 01 Jan 2027 15:40:36 +0300</pubDate>
     <description><![CDATA[<h1>Как не пропускать новые посты?</h1>
 <p>Привет, друзья! Я нашла способ, как вам не пропускать мои посты.</p>
 <p>Я сделала RSS-ленту! Добавьте её в специальное приложение для вашего устройства и читайте на здоровье. 💜</p>
@@ -102,7 +71,7 @@
     <title>01-01-2027-1 BEEP</title>
     <link>https://tsuevilmi.github.io/#article=1-01-01-2027-beep-1-md</link>
     <guid isPermaLink="false">https://tsuevilmi.github.io/feed/items/1-01-01-2027-beep-1-md</guid>
-    <pubDate>Fri, 01 Jan 2027 00:00:01 +0000</pubDate>
+    <pubDate>Fri, 01 Jan 2027 17:44:25 +0300</pubDate>
     <description><![CDATA[<h1>BEEEEEEP 🐑🐑🐑</h1>
 <p>Люблю овечек</p>
 <div style="position: relative; width: 100%; aspect-ratio: 16 / 9;">
@@ -134,7 +103,7 @@
     <title>01-01-2027 С новым годом!</title>
     <link>https://tsuevilmi.github.io/#article=01-01-2027-1-md</link>
     <guid isPermaLink="false">https://tsuevilmi.github.io/feed/items/01-01-2027-1-md</guid>
-    <pubDate>Fri, 01 Jan 2027 00:00:00 +0000</pubDate>
+    <pubDate>Fri, 01 Jan 2027 03:08:50 +0300</pubDate>
     <description><![CDATA[<h1>С новым годом🎄</h1>
 <p>С новым годом подвальчане.☃️
 Желаю, чтобы у вас ваши мечты сбывались и в жизни все было хорошо.</p>
@@ -154,5 +123,6 @@
 <p><em>Ваша Цуми</em></p>
 ]]></content:encoded>
   </item>
+    <at:deleted-entry ref="https://tsuevilmi.github.io/feed/items/01-01-2027-3-yest-1-md" when="Fri, 01 Jan 2027 22:26:07 +0000"><at:by>Tsumi Blog</at:by></at:deleted-entry>
   </channel>
 </rss>
