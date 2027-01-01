@@ -25,102 +25,163 @@ jobs:
         with:
           python-version: "3.x"
 
-      - name: Automatically add new articles
+      - name: Rebuild article index
         id: update
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        if: github.event_name != 'pull_request'
         run: |
           python - <<'PY'
           import json
           import re
           import os
+          import subprocess
           from pathlib import Path
           from urllib.parse import quote, unquote
 
           notes_dir = Path("notes")
           manifest = notes_dir / "index.json"
-          notes_dir.mkdir(exist_ok=True)
+
+          if not notes_dir.is_dir():
+              raise SystemExit("Missing notes directory")
+
+          old_notes = []
 
           if manifest.is_file():
               try:
-                  notes = json.loads(manifest.read_text(encoding="utf-8"))
+                  old_notes = json.loads(
+                      manifest.read_text(encoding="utf-8")
+                  )
               except json.JSONDecodeError as exc:
                   raise SystemExit(f"Invalid index.json: {exc}")
-          else:
-              notes = []
 
-          if not isinstance(notes, list):
+          if not isinstance(old_notes, list):
               raise SystemExit("index.json must contain a JSON array")
 
-          existing_paths = {
-              unquote(item.get("path", "")).replace("\\", "/")
-              for item in notes
-              if isinstance(item, dict)
-          }
-
-          existing_ids = {
-              item.get("id")
-              for item in notes
-              if isinstance(item, dict)
-          }
+          def normalize(path):
+              return unquote(path).replace("\\", "/")
 
           def make_id(path):
-              value = path.as_posix().lower()
+              value = path.lower()
               value = re.sub(r"[^a-z0-9]+", "-", value)
               return value.strip("-") or "article"
 
-          added = 0
+          # Collect all Markdown files.
+          files = sorted(
+              p for p in notes_dir.rglob("*")
+              if p.is_file() and p.suffix.lower() == ".md"
+          )
 
-          for md_file in sorted(notes_dir.rglob("*.md")):
-              relative_path = md_file.as_posix()
+          # Old paths and IDs.
+          old_by_path = {}
 
-              if relative_path in existing_paths:
+          for item in old_notes:
+              if not isinstance(item, dict):
                   continue
 
-              title = (
-                  md_file.parent.name
-                  if md_file.parent != notes_dir
-                  else md_file.stem
+              path = item.get("path")
+              article_id = item.get("id")
+
+              if isinstance(path, str) and isinstance(article_id, str):
+                  old_by_path[normalize(path)] = item
+
+          # Detect Git renames to preserve IDs.
+          renamed_ids = {}
+
+          try:
+              result = subprocess.run(
+                  ["git", "diff", "--name-status", "-M", "HEAD^", "HEAD"],
+                  capture_output=True,
+                  text=True,
+                  check=True
               )
 
-              article_id = make_id(md_file.relative_to(notes_dir))
+              for line in result.stdout.splitlines():
+                  parts = line.split("\t")
+
+                  if len(parts) == 3 and parts[0].startswith("R"):
+                      old_path = parts[1]
+                      new_path = parts[2]
+
+                      if old_path in old_by_path:
+                          renamed_ids[new_path] = old_by_path[old_path]
+
+          except (subprocess.CalledProcessError, FileNotFoundError):
+              pass
+
+          result_notes = []
+          used_ids = set()
+
+          for md_file in files:
+              relative_path = md_file.as_posix()
+              encoded_path = quote(relative_path, safe="/")
+
+              old = old_by_path.get(relative_path)
+              if old is None:
+                  old = renamed_ids.get(relative_path)
+
+              if old:
+                  article_id = old.get("id")
+                  title = old.get("title")
+              else:
+                  article_id = None
+                  title = None
+
+              if not isinstance(article_id, str) or not article_id.strip():
+                  article_id = make_id(
+                      md_file.relative_to(notes_dir).as_posix()
+                  )
+
+              if not isinstance(title, str) or not title.strip():
+                  title = (
+                      md_file.parent.name
+                      if md_file.parent != notes_dir
+                      else md_file.stem
+                  )
+
               base_id = article_id
               suffix = 2
 
-              while article_id in existing_ids:
+              while article_id in used_ids:
                   article_id = f"{base_id}-{suffix}"
                   suffix += 1
 
-              notes.append({
+              used_ids.add(article_id)
+
+              result_notes.append({
                   "id": article_id,
                   "title": title,
-                  "path": quote(relative_path, safe="/")
+                  "path": encoded_path
               })
 
-              existing_paths.add(relative_path)
-              existing_ids.add(article_id)
-              added += 1
+          # Write the complete new index.
+          new_content = (
+              json.dumps(result_notes, ensure_ascii=False, indent=2) + "\n"
+          )
 
-          if added:
-              manifest.write_text(
-                  json.dumps(notes, ensure_ascii=False, indent=2) + "\n",
-                  encoding="utf-8"
-              )
+          old_content = (
+              manifest.read_text(encoding="utf-8")
+              if manifest.is_file()
+              else ""
+          )
 
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write(f"changed={'true' if added else 'false'}\n")
+          changed = old_content != new_content
 
-          print(f"Added {added} new article(s).")
+          if changed:
+              manifest.write_text(new_content, encoding="utf-8")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"changed={'true' if changed else 'false'}\n")
+
+          print(f"Found {len(result_notes)} Markdown article(s).")
+          print(f"Index changed: {changed}")
           PY
 
-      - name: Validate and safely format notes/index.json
-        id: validate
+      - name: Validate website and article index
         run: |
           python - <<'PY'
           import json
-          from pathlib import Path
-          import os
           import sys
           import urllib.parse
+          from pathlib import Path
 
           root = Path(".")
           index = root / "index.html"
@@ -140,106 +201,75 @@ jobs:
               ):
                   if required not in html:
                       errors.append(
-                          f"index.html is missing required element: {required}"
+                          f"index.html is missing: {required}"
                       )
 
               if "marked" not in html.lower():
-                  errors.append(
-                      "Markdown renderer (marked) does not appear to be included"
-                  )
-
-          changed = False
+                  errors.append("Markdown renderer is missing")
 
           if not manifest.is_file():
               errors.append("Missing notes/index.json")
           else:
               try:
-                  raw = manifest.read_text(encoding="utf-8")
-                  notes = json.loads(raw)
+                  notes = json.loads(
+                      manifest.read_text(encoding="utf-8")
+                  )
 
                   if not isinstance(notes, list):
-                      errors.append(
-                          "notes/index.json must contain a JSON array"
-                      )
+                      errors.append("index.json must contain an array")
                       notes = []
 
-                  seen = set()
+                  seen_ids = set()
+                  seen_paths = set()
 
-                  for number, note in enumerate(notes, start=1):
+                  for number, note in enumerate(notes, 1):
                       if not isinstance(note, dict):
-                          errors.append(
-                              f"Entry #{number} must be an object"
-                          )
+                          errors.append(f"Entry #{number} is not an object")
                           continue
 
                       title = note.get("title")
                       path = note.get("path")
-                      note_id = note.get("id")
+                      article_id = note.get("id")
 
                       if not isinstance(title, str) or not title.strip():
-                          errors.append(
-                              f"Entry #{number}: title must be a non-empty string"
-                          )
+                          errors.append(f"Entry #{number}: invalid title")
+
+                      if not isinstance(article_id, str) or not article_id.strip():
+                          errors.append(f"Entry #{number}: invalid ID")
+                      elif article_id in seen_ids:
+                          errors.append(f"Duplicate ID: {article_id}")
+                      else:
+                          seen_ids.add(article_id)
 
                       if not isinstance(path, str) or not path.strip():
-                          errors.append(
-                              f"Entry #{number}: path must be a non-empty string"
-                          )
+                          errors.append(f"Entry #{number}: invalid path")
                           continue
-
-                      if not isinstance(note_id, str) or not note_id.strip():
-                          errors.append(
-                              f"Entry #{number}: id must be a non-empty string"
-                          )
-                      elif note_id in seen:
-                          errors.append(
-                              f"Duplicate article id: {note_id}"
-                          )
-                      else:
-                          seen.add(note_id)
 
                       decoded = urllib.parse.unquote(path)
                       candidate = (root / decoded).resolve()
 
                       if root.resolve() not in candidate.parents:
-                          errors.append(
-                              f"Entry #{number}: path escapes repository: {path}"
-                          )
-                      elif not candidate.is_file():
-                          errors.append(
-                              f"Entry #{number}: Markdown file not found: {path}"
-                          )
+                          errors.append(f"Path escapes repository: {path}")
+                          continue
+
+                      if not candidate.is_file():
+                          errors.append(f"Missing article: {path}")
                       elif candidate.suffix.lower() != ".md":
-                          errors.append(
-                              f"Entry #{number}: article path should end in .md: {path}"
-                          )
+                          errors.append(f"Not a Markdown file: {path}")
 
-                  normalized = (
-                      json.dumps(notes, ensure_ascii=False, indent=2) + "\n"
-                  )
+                      if path in seen_paths:
+                          errors.append(f"Duplicate path: {path}")
 
-                  if normalized != raw:
-                      manifest.write_text(normalized, encoding="utf-8")
-                      changed = True
-                      print("Formatted notes/index.json")
+                      seen_paths.add(path)
 
-              except json.JSONDecodeError as exc:
-                  errors.append(
-                      f"Invalid JSON in notes/index.json: {exc}"
-                  )
-              except UnicodeDecodeError:
-                  errors.append(
-                      "notes/index.json must be UTF-8 encoded"
-                  )
+              except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+                  errors.append(f"Invalid index.json: {exc}")
 
           if errors:
               print("Validation failed:")
               for error in errors:
-                  print(f" - {error}")
+                  print(" -", error)
               sys.exit(1)
-
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write(f"changed={'true' if changed else 'false'}\n")
 
           print("Tsumi Blog checks passed.")
           PY
@@ -247,10 +277,7 @@ jobs:
       - name: Commit updated index
         if: >-
           github.event_name != 'pull_request' &&
-          (
-            steps.update.outputs.changed == 'true' ||
-            steps.validate.outputs.changed == 'true'
-          )
+          steps.update.outputs.changed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -262,5 +289,5 @@ jobs:
             exit 0
           fi
 
-          git commit -m "chore: update notes index"
+          git commit -m "chore: rebuild notes index"
           git push
