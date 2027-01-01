@@ -36,6 +36,7 @@ jobs:
           import os
           import re
           import subprocess
+          import xml.etree.ElementTree as ET
           from pathlib import Path
           from urllib.parse import quote, unquote
           from datetime import datetime, timezone, timedelta
@@ -47,6 +48,8 @@ jobs:
           notes_dir = Path("notes")
           manifest = notes_dir / "index.json"
           feed_file = Path("feed.xml")
+          deletions_file = Path("feed-deletions.json")
+          GUID_PREFIX = SITE + "feed/items/"
 
           if not notes_dir.is_dir():
               raise SystemExit("Missing notes directory")
@@ -156,6 +159,49 @@ jobs:
           items = []
           article_dates = []
 
+          # Keep deletion notices between workflow runs. RSS itself has no
+          # standard deletion mechanism, so publish Atom Tombstones as an
+          # extension for readers that understand it.
+          try:
+              deletion_records = json.loads(
+                  deletions_file.read_text(encoding="utf-8")
+              ) if deletions_file.exists() else []
+              if not isinstance(deletion_records, list):
+                  deletion_records = []
+          except (json.JSONDecodeError, UnicodeDecodeError):
+              deletion_records = []
+
+          known_deleted = {
+              record.get("guid") for record in deletion_records
+              if isinstance(record, dict) and isinstance(record.get("guid"), str)
+          }
+          current_ids = {note["id"] for note in result_notes}
+          current_guids = {GUID_PREFIX + quote(article_id, safe="") for article_id in current_ids}
+
+          # Detect removals from the previous article index.
+          for old_note in old_notes:
+              if not isinstance(old_note, dict):
+                  continue
+              old_id = old_note.get("id")
+              if isinstance(old_id, str) and old_id not in current_ids:
+                  deleted_guid = GUID_PREFIX + quote(old_id, safe="")
+                  if deleted_guid not in known_deleted:
+                      deletion_records.append({"guid": deleted_guid, "when": now.isoformat()})
+                      known_deleted.add(deleted_guid)
+
+          # Also inspect the previous feed. This catches deletions if the
+          # article index was already rebuilt before tombstone support landed.
+          if feed_file.exists():
+              try:
+                  previous_root = ET.parse(feed_file).getroot()
+                  for old_item in previous_root.findall("./channel/item"):
+                      old_guid = (old_item.findtext("guid") or "").strip()
+                      if old_guid.startswith(GUID_PREFIX) and old_guid not in current_guids and old_guid not in known_deleted:
+                          deletion_records.append({"guid": old_guid, "when": now.isoformat()})
+                          known_deleted.add(old_guid)
+              except (ET.ParseError, OSError):
+                  pass
+
           for note in result_notes:
               file_path = unquote(note["path"])
               # A single damaged byte in a Markdown file must not crash the entire build.
@@ -171,30 +217,27 @@ jobs:
               if changed.tzinfo is None:
                   changed = changed.replace(tzinfo=timezone.utc)
 
-              # RSS readers usually sort by pubDate, not XML item order.
-              # Use the date and numeric suffix in the folder name so -3
-              # appears above -2, above -1, and above an unsuffixed folder.
+              # Use the real timestamp of the last commit that changed the
+              # article. Do not synthesize midnight timestamps from the folder
+              # date: that made every post appear at 03:00 in UTC+03 feeds.
+              # When several posts share the exact same commit timestamp,
+              # add the numeric folder suffix as a tiny deterministic tie-breaker.
               folder_name = Path(file_path).parent.name
               date_match = re.match(
                   r"^(\d{2})-(\d{2})-(\d{4})(?:-(\d+))?(?:\s|$)",
                   folder_name
               )
+              sequence = 0
               if date_match:
-                  day, month, year, sequence = date_match.groups()
-                  try:
-                      published = datetime(
-                          int(year), int(month), int(day), tzinfo=timezone.utc
-                      ) + timedelta(seconds=int(sequence or 0))
-                  except ValueError:
-                      published = changed
-              else:
-                  published = changed
+                  sequence = int(date_match.group(4) or 0)
+
+              published = changed + timedelta(seconds=sequence)
 
               article_dates.append(published)
 
               article_url = SITE + "#article=" + quote(note["id"], safe="")
               # Keep GUID stable per article so edits update the existing RSS item.
-              guid = SITE + "feed/items/" + quote(note["id"], safe="")
+              guid = GUID_PREFIX + quote(note["id"], safe="")
               html_cdata = html.replace("]]>", "]]]]><![CDATA[>")
 
               item = f"""
@@ -208,10 +251,41 @@ jobs:
             </item>"""
               items.append(item)
 
+          # If an article with the same stable ID is restored, cancel its
+          # previous deletion notice instead of advertising it as deleted.
+          deletion_records = [
+              record for record in deletion_records
+              if isinstance(record, dict) and record.get("guid") not in current_guids
+          ]
+
+          tombstones = []
+          for record in deletion_records:
+              if not isinstance(record, dict):
+                  continue
+              deleted_guid = record.get("guid")
+              deleted_when = record.get("when")
+              if not isinstance(deleted_guid, str) or not isinstance(deleted_when, str):
+                  continue
+              try:
+                  deleted_dt = datetime.fromisoformat(deleted_when.replace("Z", "+00:00"))
+                  if deleted_dt.tzinfo is None:
+                      deleted_dt = deleted_dt.replace(tzinfo=timezone.utc)
+              except ValueError:
+                  continue
+              tombstones.append(
+                  f'    <at:deleted-entry ref="{escape(deleted_guid)}" when="{format_datetime(deleted_dt)}">'
+                  f'<at:by>Tsumi Blog</at:by></at:deleted-entry>'
+              )
+
+          deletions_content = json.dumps(deletion_records, ensure_ascii=False, indent=2) + "\n"
+          old_deletions_content = deletions_file.read_text(encoding="utf-8") if deletions_file.exists() else "[]\n"
+          deletions_file.write_text(deletions_content, encoding="utf-8")
+
           feed = f'''<?xml version="1.0" encoding="UTF-8"?>
           <rss version="2.0"
                xmlns:content="http://purl.org/rss/1.0/modules/content/"
-               xmlns:atom="http://www.w3.org/2005/Atom">
+               xmlns:atom="http://www.w3.org/2005/Atom"
+               xmlns:at="http://purl.org/atompub/tombstones/1.0">
             <channel>
               <title>Tsumi Blog</title>
               <link>{SITE}</link>
@@ -220,6 +294,7 @@ jobs:
               <lastBuildDate>{format_datetime(max(article_dates, default=now))}</lastBuildDate>
               <atom:link href="{SITE}feed.xml" rel="self" type="application/rss+xml" />
           {''.join(items)}
+          {''.join(tombstones)}
             </channel>
           </rss>
           '''
@@ -227,7 +302,11 @@ jobs:
           old_feed = feed_file.read_text(encoding="utf-8") if feed_file.exists() else ""
           feed_file.write_text(feed, encoding="utf-8")
 
-          changed = old_index_content != index_content or old_feed != feed
+          changed = (
+              old_index_content != index_content
+              or old_feed != feed
+              or old_deletions_content != deletions_content
+          )
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write(f"changed={'true' if changed else 'false'}\n")
 
@@ -333,7 +412,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add notes/index.json feed.xml
+          git add notes/index.json feed.xml feed-deletions.json
           if git diff --cached --quiet; then
             echo "No changes to commit."
             exit 0
