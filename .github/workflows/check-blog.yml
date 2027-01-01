@@ -138,17 +138,19 @@ jobs:
           manifest.write_text(index_content, encoding="utf-8")
 
           def last_changed(path):
+              """Return the last Markdown commit time and hash for revision-aware RSS IDs."""
               try:
                   result = subprocess.run(
-                      ["git", "log", "-1", "--format=%cI", "--", path],
+                      ["git", "log", "-1", "--format=%cI%x00%H", "--", path],
                       capture_output=True, text=True, check=True
                   )
                   value = result.stdout.strip()
                   if value:
-                      return datetime.fromisoformat(value.replace("Z", "+00:00"))
+                      timestamp, revision = value.split("\x00", 1)
+                      return datetime.fromisoformat(timestamp.replace("Z", "+00:00")), revision
               except (subprocess.CalledProcessError, ValueError):
                   pass
-              return datetime.now(timezone.utc)
+              return datetime.now(timezone.utc), "working-tree"
 
           now = datetime.now(timezone.utc)
           items = []
@@ -163,13 +165,14 @@ jobs:
                   plugins=["table", "strikethrough", "task_lists", "url"]
               )
               html = md(markdown_text)
-              changed = last_changed(file_path)
+              changed, revision = last_changed(file_path)
               if changed.tzinfo is None:
                   changed = changed.replace(tzinfo=timezone.utc)
               article_dates.append(changed)
 
               article_url = SITE + "#article=" + quote(note["id"], safe="")
-              guid = SITE + quote(file_path, safe="/")
+              # A new GUID for every committed revision lets RSS readers detect edits.
+              guid = SITE + "feed-revisions/" + quote(note["id"], safe="") + "/" + revision
               html_cdata = html.replace("]]>", "]]]]><![CDATA[>")
 
               item = f"""
