@@ -136,26 +136,87 @@
     ::selection { background: #fff; color: #000; }
 
     /* Obsidian-like Markdown features */
-    #article-content mark { background: #665500; color: #fff3a6; padding: 0 .18em; border-radius: 3px; }
-    #article-content .callout {
-      margin: 1.2em 0; padding: 12px 16px; border: 1px solid #444;
-      border-left: 4px solid #8ab4f8; border-radius: 8px; background: #111820;
+    #article-content mark {
+      background: #665500;
+      color: #fff3a6;
+      padding: 0 .18em;
+      border-radius: 3px;
     }
-    #article-content .callout-title { font-weight: 700; margin-bottom: 6px; color: #a9ccff; }
-    #article-content .callout[data-callout="warning"] { border-left-color: #e5a000; background: #1b170d; }
-    #article-content .callout[data-callout="danger"], #article-content .callout[data-callout="error"] { border-left-color: #f66; background: #1b1010; }
-    #article-content .callout[data-callout="success"], #article-content .callout[data-callout="check"] { border-left-color: #55c98b; background: #101b15; }
-    #article-content .callout[data-callout="info"], #article-content .callout[data-callout="note"] { border-left-color: #8ab4f8; }
-    #article-content .task-list-item { list-style: none; margin-left: -1.35em; }
-    #article-content input[type="checkbox"] { accent-color: #aaa; margin-right: .55em; }
-    #article-content .internal-link { color: #b7d5ff; text-decoration: underline; text-decoration-style: dotted; cursor: pointer; }
-    #article-content .tag { color: #d3a8ff; background: #21172b; border-radius: 4px; padding: 0 .25em; }
-    #article-content .footnotes { border-top: 1px solid #444; margin-top: 2em; font-size: .9em; color: #bbb; }
-    #article-content .mermaid { overflow-x: auto; background: #111; padding: 12px; border-radius: 8px; }
-    #article-content .math-block { overflow-x: auto; margin: 1em 0; }
-    #article-content .embed-error { color: #ff9999; font-size: .9em; }
-    #article-content .embed-image { display: block; margin: 1em auto; }
-
+    #article-content .callout {
+      margin: 1.2em 0;
+      padding: 12px 16px;
+      border: 1px solid #444;
+      border-left: 4px solid #8ab4f8;
+      border-radius: 8px;
+      background: #111820;
+    }
+    #article-content .callout-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #a9ccff;
+    }
+    #article-content .callout[data-callout="warning"] {
+      border-left-color: #e5a000;
+      background: #1b170d;
+    }
+    #article-content .callout[data-callout="danger"],
+    #article-content .callout[data-callout="error"] {
+      border-left-color: #f66;
+      background: #1b1010;
+    }
+    #article-content .callout[data-callout="success"],
+    #article-content .callout[data-callout="check"] {
+      border-left-color: #55c98b;
+      background: #101b15;
+    }
+    #article-content .callout[data-callout="info"],
+    #article-content .callout[data-callout="note"] {
+      border-left-color: #8ab4f8;
+    }
+    #article-content .task-list-item {
+      list-style: none;
+      margin-left: -1.35em;
+    }
+    #article-content input[type="checkbox"] {
+      accent-color: #aaa;
+      margin-right: .55em;
+    }
+    #article-content .internal-link {
+      color: #b7d5ff;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+      cursor: pointer;
+    }
+    #article-content .tag {
+      color: #d3a8ff;
+      background: #21172b;
+      border-radius: 4px;
+      padding: 0 .25em;
+    }
+    #article-content .footnotes {
+      border-top: 1px solid #444;
+      margin-top: 2em;
+      font-size: .9em;
+      color: #bbb;
+    }
+    #article-content .mermaid {
+      overflow-x: auto;
+      background: #111;
+      padding: 12px;
+      border-radius: 8px;
+    }
+    #article-content .math-block {
+      overflow-x: auto;
+      margin: 1em 0;
+    }
+    #article-content .embed-error {
+      color: #ff9999;
+      font-size: .9em;
+    }
+    #article-content .embed-image {
+      display: block;
+      margin: 1em auto;
+    }
     @media (max-width: 600px) {
       body { padding-top: 34px; }
       #article-overlay { padding: 72px 18px 30px; }
@@ -195,7 +256,9 @@
       function saveAsRead(id) {
         const read = readArticles();
         read.add(id);
-        try { localStorage.setItem(READ_KEY, JSON.stringify([...read])); } catch {}
+        try {
+          localStorage.setItem(READ_KEY, JSON.stringify([...read]));
+        } catch {}
       }
 
       function showArticle() {
@@ -211,17 +274,22 @@
       }
 
       closeButton.addEventListener("click", closeArticle);
+
       document.addEventListener("keydown", event => {
-        if (event.key === "Escape" && overlay.classList.contains("open")) closeArticle();
+        if (event.key === "Escape" && overlay.classList.contains("open")) {
+          closeArticle();
+        }
       });
 
       let allNotes = [];
 
       // Heavy Markdown add-ons are loaded only when an article needs them.
       const loadedScripts = new Map();
+
       function loadScript(src, globalName) {
         if (window[globalName]) return Promise.resolve();
         if (loadedScripts.has(src)) return loadedScripts.get(src);
+
         const promise = new Promise((resolve, reject) => {
           const script = document.createElement("script");
           script.src = src;
@@ -230,12 +298,14 @@
           script.onerror = () => reject(new Error("Не удалось загрузить " + src));
           document.head.appendChild(script);
         });
+
         loadedScripts.set(src, promise);
         return promise;
       }
 
       function loadStyle(href) {
         if ([...document.styleSheets].some(sheet => sheet.href === href)) return;
+
         const link = document.createElement("link");
         link.rel = "stylesheet";
         link.href = href;
@@ -244,14 +314,24 @@
 
       async function ensureMarkdownLibraries() {
         await Promise.all([
-          loadScript("https://cdn.jsdelivr.net/npm/marked/marked.min.js", "marked"),
-          loadScript("https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js", "DOMPurify")
+          loadScript(
+            "https://cdn.jsdelivr.net/npm/marked/marked.min.js",
+            "marked"
+          ),
+          loadScript(
+            "https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js",
+            "DOMPurify"
+          )
         ]);
       }
 
       function escapeHtml(value) {
         return value.replace(/[&<>"']/g, char => ({
-          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;"
         }[char]));
       }
 
@@ -264,59 +344,92 @@
         const blocks = [];
 
         // Preserve fenced code blocks while transforming Obsidian syntax outside them.
-        markdown = markdown.replace(/(^```[\s\S]*?^```[ \t]*$)/gm, block => {
-          const token = `OBSIDIANBLOCK${blocks.length}TOKEN`;
-          blocks.push(block);
-          return token;
-        });
+        markdown = markdown.replace(
+          /(^```[\s\S]*?^```[ \t]*$)/gm,
+          block => {
+            const token = `OBSIDIANBLOCK${blocks.length}TOKEN`;
+            blocks.push(block);
+            return token;
+          }
+        );
 
         // Obsidian embeds: ![[image.png]] and ![[image.png|alt text]]
-        markdown = markdown.replace(/!\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, file, alt) => {
-          const src = folder + encodeURI(file.trim());
-          return `<img class="embed-image" src="${src}" alt="${escapeHtml((alt || file).trim())}">`;
-        });
+        markdown = markdown.replace(
+          /!\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,
+          (_, file, alt) => {
+            const src = folder + encodeURI(file.trim());
+            return `<img class="embed-image" src="${src}" alt="${escapeHtml((alt || file).trim())}">`;
+          }
+        );
 
         // Wiki links to another article by title or file name.
-        markdown = markdown.replace(/\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|([^\]]+))?\]\]/g, (_, target, label) => {
-          const wanted = target.trim().toLowerCase().replace(/\.md$/, "");
-          const found = allNotes.find(item =>
-            item.title.toLowerCase() === wanted ||
-            item.path.split("/").pop().replace(/\.md$/i, "").toLowerCase() === wanted
-          );
-          if (!found) return `<span class="internal-link">${escapeHtml((label || target).trim())}</span>`;
-          return `<a class="internal-link" href="#" data-open-note="${escapeHtml(found.id || found.path)}">${escapeHtml((label || target).trim())}</a>`;
-        });
+        markdown = markdown.replace(
+          /\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|([^\]]+))?\]\]/g,
+          (_, target, label) => {
+            const wanted = target.trim().toLowerCase().replace(/\.md$/, "");
+
+            const found = allNotes.find(item =>
+              item.title.toLowerCase() === wanted ||
+              item.path.split("/").pop().replace(/\.md$/i, "").toLowerCase() === wanted
+            );
+
+            if (!found) {
+              return `<span class="internal-link">${escapeHtml((label || target).trim())}</span>`;
+            }
+
+            return `<a class="internal-link" href="#" data-open-note="${escapeHtml(found.id || found.path)}">${escapeHtml((label || target).trim())}</a>`;
+          }
+        );
 
         // Highlight syntax.
-        markdown = markdown.replace(/==([^=\n]+)==/g, "<mark>$1</mark>");
+        markdown = markdown.replace(
+          /==([^=\n]+)==/g,
+          "<mark>$1</mark>"
+        );
 
         // Obsidian callouts: > [!NOTE] Optional title
         markdown = markdown.replace(
           /^> \[!(NOTE|INFO|TIP|IMPORTANT|WARNING|CAUTION|DANGER|ERROR|SUCCESS|CHECK|QUESTION|QUOTE|EXAMPLE|ABSTRACT|SUMMARY|TODO)\]([+-])?[ \t]*(.*)$/gim,
-          (_, type, fold, title) => `> <div class="callout" data-callout="${type.toLowerCase()}"><div class="callout-title">${type[0] + type.slice(1).toLowerCase()}${title ? ": " + title : ""}</div>`
+          (_, type, fold, title) =>
+            `> <div class="callout" data-callout="${type.toLowerCase()}"><div class="callout-title">${type[0] + type.slice(1).toLowerCase()}${title ? ": " + title : ""}</div>`
         );
 
-        markdown = markdown.replace(/(^OBSIDIANBLOCK\d+TOKEN$)/gm, token => {
-          const index = Number(token.match(/\d+/)[0]);
-          return blocks[index];
-        });
+        markdown = markdown.replace(
+          /(^OBSIDIANBLOCK\d+TOKEN$)/gm,
+          token => {
+            const index = Number(token.match(/\d+/)[0]);
+            return blocks[index];
+          }
+        );
 
         // Tags are styled as labels (basic inline #tag syntax).
-        markdown = markdown.replace(/(^|[\s(])#([A-Za-zА-Яа-яЁё0-9_/-]+)/g, '$1<span class="tag">#$2</span>');
+        markdown = markdown.replace(
+          /(^|[\s(])#([A-Za-zА-Яа-яЁё0-9_/-]+)/g,
+          '$1<span class="tag">#$2</span>'
+        );
+
         return markdown;
       }
 
       function renderMarkdown(markdown, note) {
         const source = preprocessObsidian(markdown, note);
+
         const rendered = marked.parse(source, {
           gfm: true,
-          breaks: false,
+          breaks: true,
           headerIds: true,
           mangle: false
         });
+
         return DOMPurify.sanitize(rendered, {
           ADD_TAGS: ["iframe"],
-          ADD_ATTR: ["target", "allow", "allowfullscreen", "data-open-note", "data-callout"]
+          ADD_ATTR: [
+            "target",
+            "allow",
+            "allowfullscreen",
+            "data-open-note",
+            "data-callout"
+          ]
         });
       }
 
@@ -325,56 +438,100 @@
         const hasMermaid = /```mermaid\b/i.test(markdown);
 
         if (hasMath) {
-          loadStyle("https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css");
-          await loadScript("https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js", "katex");
+          loadStyle(
+            "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+          );
+
+          await loadScript(
+            "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js",
+            "katex"
+          );
+
           // Render math in text nodes only, avoiding HTML string replacement.
           const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT);
           const textNodes = [];
+
           while (walker.nextNode()) {
-            if (/\$\$?[^$]+\$\$?/.test(walker.currentNode.nodeValue)) textNodes.push(walker.currentNode);
+            if (/\$\$?[^$]+\$\$?/.test(walker.currentNode.nodeValue)) {
+              textNodes.push(walker.currentNode);
+            }
           }
+
           for (const textNode of textNodes) {
             const value = textNode.nodeValue;
             const pattern = /\$\$([\s\S]+?)\$\$|\$([^$\n]+)\$/g;
+
             let match, last = 0;
             const fragment = document.createDocumentFragment();
+
             while ((match = pattern.exec(value))) {
-              fragment.appendChild(document.createTextNode(value.slice(last, match.index)));
+              fragment.appendChild(
+                document.createTextNode(value.slice(last, match.index))
+              );
+
               const holder = document.createElement(match[1] ? "div" : "span");
               holder.className = match[1] ? "math-block" : "math-inline";
+
               try {
                 katex.render(match[1] || match[2], holder, {
-                  displayMode: Boolean(match[1]), throwOnError: false
+                  displayMode: Boolean(match[1]),
+                  throwOnError: false
                 });
               } catch {
                 holder.textContent = match[1] || match[2];
               }
+
               fragment.appendChild(holder);
               last = pattern.lastIndex;
             }
-            fragment.appendChild(document.createTextNode(value.slice(last)));
+
+            fragment.appendChild(
+              document.createTextNode(value.slice(last))
+            );
+
             textNode.parentNode.replaceChild(fragment, textNode);
           }
         }
 
         if (hasMermaid) {
-          await loadScript("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js", "mermaid");
-          mermaid.initialize({ startOnLoad: false, theme: "dark", securityLevel: "strict" });
+          await loadScript(
+            "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js",
+            "mermaid"
+          );
+
+          mermaid.initialize({
+            startOnLoad: false,
+            theme: "dark",
+            securityLevel: "strict"
+          });
+
           article.querySelectorAll("pre code.language-mermaid").forEach(code => {
             const node = document.createElement("div");
             node.className = "mermaid";
             node.textContent = code.textContent;
             code.parentElement.replaceWith(node);
           });
-          await mermaid.run({ nodes: article.querySelectorAll(".mermaid") }).catch(console.warn);
+
+          await mermaid.run({
+            nodes: article.querySelectorAll(".mermaid")
+          }).catch(console.warn);
         }
 
         article.querySelectorAll("[data-open-note]").forEach(link => {
           link.addEventListener("click", event => {
             event.preventDefault();
+
             const id = link.getAttribute("data-open-note");
-            const target = allNotes.find(item => (item.id || item.path) === id);
-            if (target) openArticle({ ...target, id: target.id || target.path });
+            const target = allNotes.find(
+              item => (item.id || item.path) === id
+            );
+
+            if (target) {
+              openArticle({
+                ...target,
+                id: target.id || target.path
+              });
+            }
           });
         });
 
@@ -387,37 +544,69 @@
       async function openArticle(note) {
         article.innerHTML = "<p class='status'>Загрузка статьи…</p>";
         showArticle();
+
         try {
           const response = await fetch(note.path);
-          if (!response.ok) throw new Error("HTTP " + response.status);
+
+          if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+          }
+
           const markdown = await response.text();
+
           await ensureMarkdownLibraries();
+
           article.innerHTML = renderMarkdown(markdown, note);
+
           await enhanceRenderedArticle(note, markdown);
+
           saveAsRead(note.id);
-          const link = list.querySelector(`[data-note-id="${CSS.escape(note.id)}"] .new-label`);
+
+          const link = list.querySelector(
+            `[data-note-id="${CSS.escape(note.id)}"] .new-label`
+          );
+
           if (link) link.remove();
+
         } catch (error) {
-          article.innerHTML = "<p>Не удалось загрузить статью. Проверьте путь к Markdown-файлу и наличие файла в репозитории.</p>";
+          article.innerHTML =
+            "<p>Не удалось загрузить статью. Проверьте путь к Markdown-файлу и наличие файла в репозитории.</p>";
+
           console.error(error);
         }
       }
 
       function renderNotes(notes) {
-        allNotes = notes.map(note => ({ ...note, id: note.id || note.path }));
+        allNotes = notes.map(note => ({
+          ...note,
+          id: note.id || note.path
+        }));
+
         list.replaceChildren();
+
         if (!Array.isArray(notes) || notes.length === 0) {
           const message = document.createElement("p");
           message.className = "status";
-          message.textContent = "Пока нет статей. Добавьте их в папку notes и внесите пути в notes/index.json.";
+          message.textContent =
+            "Пока нет статей. Добавьте их в папку notes и внесите пути в notes/index.json.";
+
           list.appendChild(message);
           return;
         }
 
         const read = readArticles();
+
         notes.forEach(note => {
-          if (!note || typeof note.title !== "string" || typeof note.path !== "string") return;
+          if (
+            !note ||
+            typeof note.title !== "string" ||
+            typeof note.path !== "string"
+          ) {
+            return;
+          }
+
           const id = note.id || note.path;
+
           const row = document.createElement("div");
           row.dataset.noteId = id;
 
@@ -425,10 +614,12 @@
           link.className = "note-link";
           link.href = "#";
           link.textContent = note.title;
+
           link.addEventListener("click", event => {
             event.preventDefault();
             openArticle({ ...note, id });
           });
+
           row.appendChild(link);
 
           if (!read.has(id)) {
@@ -437,6 +628,7 @@
             badge.textContent = "(NEW)";
             row.appendChild(badge);
           }
+
           list.appendChild(row);
         });
       }
@@ -451,15 +643,21 @@
 
       fetch("notes/index.json")
         .then(response => {
-          if (!response.ok) throw new Error("Не найден notes/index.json");
+          if (!response.ok) {
+            throw new Error("Не найден notes/index.json");
+          }
+
           return response.json();
         })
         .then(renderNotes)
         .catch(error => {
           list.innerHTML = "";
+
           const message = document.createElement("p");
           message.className = "status";
-          message.textContent = "Не удалось загрузить список статей. Проверьте notes/index.json.";
+          message.textContent =
+            "Не удалось загрузить список статей. Проверьте notes/index.json.";
+
           list.appendChild(message);
           console.error(error);
         });
