@@ -168,7 +168,7 @@ jobs:
                   changed = changed.replace(tzinfo=timezone.utc)
               article_dates.append(changed)
 
-              article_url = SITE + quote(file_path, safe="/")
+              article_url = SITE + "#article=" + quote(note["id"], safe="")
               guid = SITE + quote(file_path, safe="/")
               html_cdata = html.replace("]]>", "]]]]><![CDATA[>")
 
