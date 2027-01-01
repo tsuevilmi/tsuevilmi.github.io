@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -217,6 +218,15 @@
       display: block;
       margin: 1em auto;
     }
+
+    /* Дополнительные пустые строки Markdown */
+    #article-content .markdown-empty-line {
+      display: block;
+      height: 1.75em;
+      margin: 0;
+      padding: 0;
+    }
+
     @media (max-width: 600px) {
       body { padding-top: 34px; }
       #article-overlay { padding: 72px 18px 30px; }
@@ -412,7 +422,35 @@
       }
 
       function renderMarkdown(markdown, note) {
-        const source = preprocessObsidian(markdown, note);
+        let source = preprocessObsidian(markdown, note);
+
+        // Temporarily protect fenced code blocks.
+        const codeBlocks = [];
+
+        source = source.replace(
+          /(^```[\s\S]*?^```[ \t]*$)/gm,
+          block => {
+            const token = `EMPTYLINECODEBLOCK${codeBlocks.length}TOKEN`;
+            codeBlocks.push(block);
+            return token;
+          }
+        );
+
+        // Turn additional blank lines into visible spacing elements.
+        source = source.replace(/\n{3,}/g, match => {
+          const extraLines = match.length - 2;
+
+          return (
+            "\n\n" +
+            '<div class="markdown-empty-line"></div>\n\n'.repeat(extraLines)
+          );
+        });
+
+        // Restore fenced code blocks.
+        source = source.replace(
+          /EMPTYLINECODEBLOCK(\d+)TOKEN/g,
+          (_, index) => codeBlocks[Number(index)]
+        );
 
         const rendered = marked.parse(source, {
           gfm: true,
@@ -422,13 +460,14 @@
         });
 
         return DOMPurify.sanitize(rendered, {
-          ADD_TAGS: ["iframe"],
+          ADD_TAGS: ["iframe", "div"],
           ADD_ATTR: [
             "target",
             "allow",
             "allowfullscreen",
             "data-open-note",
-            "data-callout"
+            "data-callout",
+            "class"
           ]
         });
       }
