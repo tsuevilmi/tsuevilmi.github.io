@@ -7,9 +7,61 @@
     <link>https://tsuevilmi.github.io/</link>
     <description>Новые статьи и редактура Tsumi Blog</description>
     <language>ru</language>
-    <lastBuildDate>Fri, 01 Jan 2027 11:46:04 +0300</lastBuildDate>
+    <lastBuildDate>Fri, 01 Jan 2027 13:20:36 +0300</lastBuildDate>
     <atom:link href="https://tsuevilmi.github.io/feed.xml" rel="self" type="application/rss+xml" />
 
+  <item>
+    <title>01-01-2027-2 Как не пропускать новые посты</title>
+    <link>https://tsuevilmi.github.io/#article=01-01-2027-2-1-md</link>
+    <guid isPermaLink="false">https://tsuevilmi.github.io/notes/01-01-2027-2%20%D0%9A%D0%B0%D0%BA%20%D0%BD%D0%B5%20%D0%BF%D1%80%D0%BE%D0%BF%D1%83%D1%81%D0%BA%D0%B0%D1%82%D1%8C%20%D0%BD%D0%BE%D0%B2%D1%8B%D0%B5%20%D0%BF%D0%BE%D1%81%D1%82%D1%8B/1.md</guid>
+    <pubDate>Fri, 01 Jan 2027 13:20:36 +0300</pubDate>
+    <description><![CDATA[<h1>Как не пропускать новые посты?</h1>
+<p>Привет, друзья! Я нашла способ, как вам не пропускать мои посты.</p>
+<p>Я сделала RSS-ленту! Добавьте её в специальное приложение для вашего устройства и читайте на здоровье. 💜</p>
+<h3>Скачиваем приложение</h3>
+<p>Для Android и iOS будем использовать одно приложение — <strong>FeedFlow</strong>.</p>
+<ul>
+<li><a href="https://play.google.com/store/apps/details?id=com.prof18.feedflow">Google Play</a></li>
+<li><a href="https://apps.apple.com/us/app/feedflow-rss-feed-reader/id6447210518">App Store</a></li>
+</ul>
+<h3>Как добавить RSS-ленту?</h3>
+<ol>
+<li>Установите и откройте FeedFlow.</li>
+<li>Нажмите кнопку <code>+</code> или <code>Добавить ленту</code>.</li>
+<li>Выберите добавление ленты по ссылке.</li>
+<li>Вставьте адрес:
+<code>https://tsuevilmi.github.io/feed.xml</code> (Эту ссылку можно найти на сайте)</li>
+<li>Подтвердите добавление.</li>
+</ol>
+<p>Всё! Теперь посты моего блога будут появляться прямо в приложении.</p>
+<p>Не забудьте включить уведомления о новых публикациях и разрешить их в настройках телефона. Так будет проще узнавать о новых постах.</p>
+<p><em>Небольшой нюанс: телефоны иногда обновляют RSS-ленты с задержкой, поэтому уведомления не всегда приходят моментально.</em></p>
+<p>Приятного чтения! &lt;3</p>
+]]></description>
+    <content:encoded><![CDATA[<h1>Как не пропускать новые посты?</h1>
+<p>Привет, друзья! Я нашла способ, как вам не пропускать мои посты.</p>
+<p>Я сделала RSS-ленту! Добавьте её в специальное приложение для вашего устройства и читайте на здоровье. 💜</p>
+<h3>Скачиваем приложение</h3>
+<p>Для Android и iOS будем использовать одно приложение — <strong>FeedFlow</strong>.</p>
+<ul>
+<li><a href="https://play.google.com/store/apps/details?id=com.prof18.feedflow">Google Play</a></li>
+<li><a href="https://apps.apple.com/us/app/feedflow-rss-feed-reader/id6447210518">App Store</a></li>
+</ul>
+<h3>Как добавить RSS-ленту?</h3>
+<ol>
+<li>Установите и откройте FeedFlow.</li>
+<li>Нажмите кнопку <code>+</code> или <code>Добавить ленту</code>.</li>
+<li>Выберите добавление ленты по ссылке.</li>
+<li>Вставьте адрес:
+<code>https://tsuevilmi.github.io/feed.xml</code> (Эту ссылку можно найти на сайте)</li>
+<li>Подтвердите добавление.</li>
+</ol>
+<p>Всё! Теперь посты моего блога будут появляться прямо в приложении.</p>
+<p>Не забудьте включить уведомления о новых публикациях и разрешить их в настройках телефона. Так будет проще узнавать о новых постах.</p>
+<p><em>Небольшой нюанс: телефоны иногда обновляют RSS-ленты с задержкой, поэтому уведомления не всегда приходят моментально.</em></p>
+<p>Приятного чтения! &lt;3</p>
+]]></content:encoded>
+  </item>
   <item>
     <title>01-01-2027-1 BEEP</title>
     <link>https://tsuevilmi.github.io/#article=1-01-01-2027-beep-1-md</link>
