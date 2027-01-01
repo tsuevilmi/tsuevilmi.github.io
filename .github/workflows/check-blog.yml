@@ -38,7 +38,7 @@ jobs:
           import subprocess
           from pathlib import Path
           from urllib.parse import quote, unquote
-          from datetime import datetime, timezone
+          from datetime import datetime, timezone, timedelta
           from email.utils import format_datetime
           import mistune
           from xml.sax.saxutils import escape
@@ -158,7 +158,9 @@ jobs:
 
           for note in result_notes:
               file_path = unquote(note["path"])
-              markdown_text = Path(file_path).read_text(encoding="utf-8")
+              # A single damaged byte in a Markdown file must not crash the entire build.
+              # Valid UTF-8 remains unchanged; invalid bytes are replaced safely.
+              markdown_text = Path(file_path).read_bytes().decode("utf-8-sig", errors="replace")
               renderer = mistune.HTMLRenderer(escape=False)
               md = mistune.create_markdown(
                   renderer=renderer,
@@ -168,7 +170,27 @@ jobs:
               changed, _revision = last_changed(file_path)
               if changed.tzinfo is None:
                   changed = changed.replace(tzinfo=timezone.utc)
-              article_dates.append(changed)
+
+              # RSS readers usually sort by pubDate, not XML item order.
+              # Use the date and numeric suffix in the folder name so -3
+              # appears above -2, above -1, and above an unsuffixed folder.
+              folder_name = Path(file_path).parent.name
+              date_match = re.match(
+                  r"^(\d{2})-(\d{2})-(\d{4})(?:-(\d+))?(?:\s|$)",
+                  folder_name
+              )
+              if date_match:
+                  day, month, year, sequence = date_match.groups()
+                  try:
+                      published = datetime(
+                          int(year), int(month), int(day), tzinfo=timezone.utc
+                      ) + timedelta(seconds=int(sequence or 0))
+                  except ValueError:
+                      published = changed
+              else:
+                  published = changed
+
+              article_dates.append(published)
 
               article_url = SITE + "#article=" + quote(note["id"], safe="")
               # Keep GUID stable per article so edits update the existing RSS item.
@@ -180,7 +202,7 @@ jobs:
               <title>{escape(note['title'])}</title>
               <link>{escape(article_url)}</link>
               <guid isPermaLink="false">{escape(guid)}</guid>
-              <pubDate>{format_datetime(changed)}</pubDate>
+              <pubDate>{format_datetime(published)}</pubDate>
               <description><![CDATA[{html_cdata}]]></description>
               <content:encoded><![CDATA[{html_cdata}]]></content:encoded>
             </item>"""
