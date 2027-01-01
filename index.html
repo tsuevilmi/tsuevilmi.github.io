@@ -252,7 +252,7 @@
 <body>
   <main>
     <h1>Tsumi Blog</h1>
-    <a class="rss-button" href="./notes/01-01-2027-2%20%D0%9A%D0%B0%D0%BA%20%D0%BD%D0%B5%20%D0%BF%D1%80%D0%BE%D0%BF%D1%83%D1%81%D0%BA%D0%B0%D1%82%D1%8C%20%D0%BD%D0%BE%D0%B2%D1%8B%D0%B5%20%D0%BF%D0%BE%D1%81%D1%82%D1%8B/1.md" aria-label="Как добавить RSS-ленту Tsumi Blog">Как добавить RSS</a>
+    <a class="rss-button" href="./#article=01-01-2027-2-1-md" aria-label="Как добавить RSS-ленту Tsumi Blog">Как добавить RSS</a>
     <nav id="notes-list" aria-label="Статьи">
       <p class="status">Загрузка статей…</p>
     </nav>
@@ -298,6 +298,10 @@
         overlay.classList.remove("open");
         document.body.classList.remove("modal-open");
         article.replaceChildren();
+
+        if (location.hash.startsWith("#article=")) {
+          history.replaceState(null, "", location.pathname + location.search);
+        }
       }
 
       closeButton.addEventListener("click", closeArticle);
@@ -668,7 +672,7 @@
 
           const link = document.createElement("a");
           link.className = "note-link";
-          link.href = "https://tsuevilmi.github.io/" + note.path;
+          link.href = "./#article=" + encodeURIComponent(id);
           link.textContent = note.title;
 
           row.appendChild(link);
@@ -684,6 +688,27 @@
         });
 
       }
+
+      function openArticleFromHash() {
+        if (!location.hash.startsWith("#article=")) return;
+
+        let requestedId;
+        try {
+          requestedId = decodeURIComponent(location.hash.slice("#article=".length));
+        } catch {
+          return;
+        }
+
+        const note = allNotes.find(item => (item.id || item.path) === requestedId);
+        if (note) {
+          openArticle({
+            ...note,
+            id: note.id || note.path
+          });
+        }
+      }
+
+      window.addEventListener("hashchange", openArticleFromHash);
 
       if ("serviceWorker" in navigator && location.protocol === "https:") {
         window.addEventListener("load", () => {
@@ -702,6 +727,7 @@
           return response.json();
         })
         .then(renderNotes)
+        .then(openArticleFromHash)
         .catch(error => {
           list.innerHTML = "";
 
