@@ -1,0 +1,311 @@
+name: Check Tsumi Blog
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install RSS Markdown renderer
+        run: python -m pip install mistune
+
+      - name: Rebuild article index and RSS feed
+        id: update
+        if: github.event_name != 'pull_request'
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+          from urllib.parse import quote, unquote
+          from datetime import datetime, timezone
+          from email.utils import format_datetime
+          import mistune
+          from xml.sax.saxutils import escape
+
+          SITE = "https://tsuevilmi.github.io/"
+          notes_dir = Path("notes")
+          manifest = notes_dir / "index.json"
+          feed_file = Path("feed.xml")
+
+          if not notes_dir.is_dir():
+              raise SystemExit("Missing notes directory")
+
+          old_notes = []
+          if manifest.is_file():
+              try:
+                  old_notes = json.loads(manifest.read_text(encoding="utf-8"))
+              except json.JSONDecodeError as exc:
+                  raise SystemExit(f"Invalid index.json: {exc}")
+
+          if not isinstance(old_notes, list):
+              raise SystemExit("index.json must contain a JSON array")
+
+          def normalize(path):
+              return unquote(path).replace("\\", "/")
+
+          def make_id(path):
+              value = path.lower()
+              value = re.sub(r"[^a-z0-9]+", "-", value)
+              return value.strip("-") or "article"
+
+          def date_order(path):
+              folder = Path(path).parent.name
+              match = re.match(r"^(\d{2})-(\d{2})-(\d{4})(?:-(\d+))?(?:\s|$)", folder)
+              if not match:
+                  return (0, 0, path.casefold())
+              day, month, year, sequence = match.groups()
+              try:
+                  ordinal = datetime(int(year), int(month), int(day)).date().toordinal()
+              except ValueError:
+                  return (0, 0, path.casefold())
+              return (-ordinal, -int(sequence or 0), path.casefold())
+
+          files = [
+              p for p in notes_dir.rglob("*")
+              if p.is_file() and p.suffix.lower() == ".md"
+          ]
+
+          old_by_path = {}
+          for item in old_notes:
+              if isinstance(item, dict) and isinstance(item.get("path"), str):
+                  old_by_path[normalize(item["path"])] = item
+
+          renamed_ids = {}
+          try:
+              result = subprocess.run(
+                  ["git", "diff", "--name-status", "-M", "HEAD^", "HEAD"],
+                  capture_output=True, text=True, check=True
+              )
+              for line in result.stdout.splitlines():
+                  parts = line.split("\t")
+                  if len(parts) == 3 and parts[0].startswith("R"):
+                      old = old_by_path.get(parts[1])
+                      if old:
+                          renamed_ids[parts[2]] = old
+          except (subprocess.CalledProcessError, FileNotFoundError):
+              pass
+
+          result_notes = []
+          used_ids = set()
+
+          for md_file in files:
+              relative_path = md_file.as_posix()
+              old = old_by_path.get(relative_path) or renamed_ids.get(relative_path)
+              article_id = old.get("id") if old else None
+              title = md_file.parent.name if md_file.parent != notes_dir else md_file.stem
+
+              if not isinstance(article_id, str) or not article_id.strip():
+                  article_id = make_id(md_file.relative_to(notes_dir).as_posix())
+
+              base_id = article_id
+              suffix = 2
+              while article_id in used_ids:
+                  article_id = f"{base_id}-{suffix}"
+                  suffix += 1
+              used_ids.add(article_id)
+
+              result_notes.append({
+                  "id": article_id,
+                  "title": title,
+                  "path": quote(relative_path, safe="/")
+              })
+
+          result_notes.sort(key=lambda item: date_order(unquote(item["path"])))
+
+          index_content = json.dumps(result_notes, ensure_ascii=False, indent=2) + "\n"
+          old_index_content = manifest.read_text(encoding="utf-8") if manifest.is_file() else ""
+          manifest.write_text(index_content, encoding="utf-8")
+
+          def last_changed(path):
+              try:
+                  result = subprocess.run(
+                      ["git", "log", "-1", "--format=%cI", "--", path],
+                      capture_output=True, text=True, check=True
+                  )
+                  value = result.stdout.strip()
+                  if value:
+                      return datetime.fromisoformat(value.replace("Z", "+00:00"))
+              except (subprocess.CalledProcessError, ValueError):
+                  pass
+              return datetime.now(timezone.utc)
+
+          now = datetime.now(timezone.utc)
+          items = []
+          article_dates = []
+
+          for note in result_notes:
+              file_path = unquote(note["path"])
+              markdown_text = Path(file_path).read_text(encoding="utf-8")
+              renderer = mistune.HTMLRenderer(escape=False)
+              md = mistune.create_markdown(
+                  renderer=renderer,
+                  plugins=["table", "strikethrough", "task_lists", "url"]
+              )
+              html = md(markdown_text)
+              changed = last_changed(file_path)
+              if changed.tzinfo is None:
+                  changed = changed.replace(tzinfo=timezone.utc)
+              article_dates.append(changed)
+
+              article_url = SITE + "#article=" + quote(note["id"], safe="")
+              guid = SITE + quote(file_path, safe="/")
+              html_cdata = html.replace("]]>", "]]]]><![CDATA[>")
+
+              item = f"""
+            <item>
+              <title>{escape(note['title'])}</title>
+              <link>{escape(article_url)}</link>
+              <guid isPermaLink="false">{escape(guid)}</guid>
+              <pubDate>{format_datetime(changed)}</pubDate>
+              <description><![CDATA[{html_cdata}]]></description>
+              <content:encoded><![CDATA[{html_cdata}]]></content:encoded>
+            </item>"""
+              items.append(item)
+
+          feed = f'''<?xml version="1.0" encoding="UTF-8"?>
+          <rss version="2.0"
+               xmlns:content="http://purl.org/rss/1.0/modules/content/"
+               xmlns:atom="http://www.w3.org/2005/Atom">
+            <channel>
+              <title>Tsumi Blog</title>
+              <link>{SITE}</link>
+              <description>Новые статьи и редактура Tsumi Blog</description>
+              <language>ru</language>
+              <lastBuildDate>{format_datetime(max(article_dates, default=now))}</lastBuildDate>
+              <atom:link href="{SITE}feed.xml" rel="self" type="application/rss+xml" />
+          {''.join(items)}
+            </channel>
+          </rss>
+          '''
+
+          old_feed = feed_file.read_text(encoding="utf-8") if feed_file.exists() else ""
+          feed_file.write_text(feed, encoding="utf-8")
+
+          changed = old_index_content != index_content or old_feed != feed
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"changed={'true' if changed else 'false'}\n")
+
+          print(f"Indexed {len(result_notes)} article(s).")
+          print("Generated feed.xml with full article contents.")
+          PY
+
+      - name: Validate website, index and RSS
+        run: |
+          python - <<'PY'
+          import json
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          from urllib.parse import unquote
+
+          root = Path(".")
+          errors = []
+          html_path = root / "index.html"
+          manifest = root / "notes" / "index.json"
+          feed = root / "feed.xml"
+
+          if not html_path.is_file():
+              errors.append("Missing index.html")
+          else:
+              html = html_path.read_text(encoding="utf-8")
+              for required in (
+                  'id="notes-list"',
+                  'id="article-overlay"',
+                  'id="article-content"',
+                  'href="./feed.xml"'
+              ):
+                  if required not in html:
+                      errors.append(f"index.html is missing: {required}")
+
+          notes = []
+          if not manifest.is_file():
+              errors.append("Missing notes/index.json")
+          else:
+              try:
+                  notes = json.loads(manifest.read_text(encoding="utf-8"))
+                  if not isinstance(notes, list):
+                      errors.append("notes/index.json must contain an array")
+                      notes = []
+              except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+                  errors.append(f"Invalid index.json: {exc}")
+
+          seen_ids = set()
+          seen_paths = set()
+          for number, note in enumerate(notes, 1):
+              if not isinstance(note, dict):
+                  errors.append(f"Entry #{number} is not an object")
+                  continue
+              article_id = note.get("id")
+              title = note.get("title")
+              path = note.get("path")
+              if not isinstance(article_id, str) or not article_id:
+                  errors.append(f"Entry #{number}: invalid id")
+              elif article_id in seen_ids:
+                  errors.append(f"Duplicate ID: {article_id}")
+              else:
+                  seen_ids.add(article_id)
+              if not isinstance(title, str) or not title.strip():
+                  errors.append(f"Entry #{number}: invalid title")
+              if not isinstance(path, str) or not path:
+                  errors.append(f"Entry #{number}: invalid path")
+                  continue
+              decoded = unquote(path)
+              candidate = (root / decoded).resolve()
+              if root.resolve() not in candidate.parents or not candidate.is_file():
+                  errors.append(f"Missing or unsafe article path: {path}")
+              if path in seen_paths:
+                  errors.append(f"Duplicate path: {path}")
+              seen_paths.add(path)
+
+          if not feed.is_file():
+              errors.append("Missing feed.xml")
+          else:
+              try:
+                  ET.parse(feed)
+              except ET.ParseError as exc:
+                  errors.append(f"Invalid RSS XML: {exc}")
+
+          if errors:
+              print("Validation failed:")
+              for error in errors:
+                  print(" -", error)
+              sys.exit(1)
+
+          print("Tsumi Blog checks passed.")
+          PY
+
+      - name: Commit updated index and RSS
+        if: >-
+          github.event_name != 'pull_request' &&
+          steps.update.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add notes/index.json feed.xml
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "chore: update article index and RSS feed"
+          git push
